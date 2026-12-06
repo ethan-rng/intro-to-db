@@ -1,0 +1,78 @@
+# Keeps frontend/public/assets/case.pdf in sync with the published case.
+#
+# Runs every day until SYNC_UNTIL, and on every push to main. It downloads the
+# file at the CASE_URL repository variable, compares it byte for byte with the
+# committed copy, and commits only if it changed. That commit (pushed with the
+# PAT secret) triggers the Cloudflare deploy, so the site serves the new case.
+#
+# Settings -> Secrets and variables -> Actions:
+#   variable CASE_URL   direct download link to the case PDF
+#   secret   PAT        token with Contents: Read and write on this repo
+name: Sync case file
+
+on:
+  schedule:
+    - cron: "0 12 * * *" # daily, 12:00 UTC (7:00 Eastern)
+  push:
+    branches: [main]
+  workflow_dispatch: # manual runs ignore SYNC_UNTIL
+
+concurrency:
+  group: case-sync
+  cancel-in-progress: false
+
+env:
+  CASE_URL: ${{ vars.CASE_URL }}
+  CASE_FILE: frontend/public/assets/case.pdf
+  SYNC_UNTIL: "2026-12-25"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether to run
+        id: gate
+        run: |
+          today=$(date -u +%F)
+          if [ -z "$CASE_URL" ]; then
+            echo "::notice::CASE_URL repository variable is not set; nothing to sync."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" != "workflow_dispatch" ] && [[ "$today" > "$SYNC_UNTIL" ]]; then
+            echo "::notice::Case sync ended on $SYNC_UNTIL (today is $today)."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          ref: main
+          token: ${{ secrets.PAT }}
+
+      - name: Download the case
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          curl -fsSL --retry 3 --max-filesize 52428800 -o "$RUNNER_TEMP/case.pdf" "$CASE_URL"
+          # Refuse anything that isn't a PDF (e.g. a sign-in or "file not found" HTML page).
+          if [ "$(head -c 5 "$RUNNER_TEMP/case.pdf")" != "%PDF-" ]; then
+            echo "::error::CASE_URL did not return a PDF. Use a direct download link."
+            exit 1
+          fi
+          echo "Downloaded $(wc -c < "$RUNNER_TEMP/case.pdf") bytes"
+
+      - name: Compare and commit if changed
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          if cmp -s "$RUNNER_TEMP/case.pdf" "$CASE_FILE"; then
+            echo "Case unchanged; nothing to commit."
+            exit 0
+          fi
+          cp "$RUNNER_TEMP/case.pdf" "$CASE_FILE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add "$CASE_FILE"
+          git commit -m "Update case file from source ($(date -u +%F))"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "::notice::Case file updated."
