@@ -4,8 +4,9 @@ A MySQL database for running the Western International Case Competition's judgin
 
 | Folder | What's in it |
 | --- | --- |
-| [`backend/`](backend/) | MySQL schema (Drizzle), migrations, a 5,300-row seed, a Barker-notation ERD, the [managerial questions](backend/README.md#managerial-questions), and the JSON API (`src/server.ts`) |
+| [`backend/`](backend/) | MySQL schema (Drizzle), migrations, a 5,300-row seed, a Barker-notation ERD, the [managerial questions](backend/README.md#managerial-questions), and the JSON API (routes in `src/api.ts`, Node host in `src/server.ts`) |
 | [`frontend/`](frontend/) | React + Vite console that reads and writes the database through the API |
+| [`cloudflare/`](cloudflare/) | Cloudflare Worker that serves the frontend and runs the API against the hosted MySQL |
 
 **Database:** MySQL only (8.0.16+).
 
@@ -29,29 +30,33 @@ npm run dev
 
 The Vite dev server forwards `/api/*` to the API on port 3001.
 
-## Docker / Cloudflare Containers
+## Deployment (Cloudflare Workers)
 
-The root `Dockerfile` packages everything into one image: the built frontend, the API (which also serves the frontend), and a MySQL 8.4 server.
+MySQL always runs on a separate hosted service. The app never runs its own database.
+
+- **Frontend:** built by Vite and served as Worker static assets.
+- **API:** `backend/src/api.ts` runs inside the Worker (`cloudflare/src/index.ts`) and reaches MySQL through Cloudflare Hyperdrive.
+- **Free plan:** no containers, so no Workers Paid plan needed.
+
+`.github/workflows/deploy.yml` runs on every push to `main`: it applies migrations to the hosted MySQL, creates/updates the `wicc-mysql` Hyperdrive config, builds the frontend and runs `wrangler deploy` (custom domain `ivey-db.ethan-rng-project.me`). Run it by hand from the Actions tab with **seed** ticked to wipe and re-seed the database.
+
+It needs, under Settings → Secrets and variables → Actions:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | secret | Token with Workers Scripts: Edit, Hyperdrive: Edit (account) and Workers Routes: Edit (zone `ethan-rng-project.me`) |
+| `DATABASE_URL` | secret | `mysql://user:password@host:port/dbname` for the hosted MySQL |
+| `CLOUDFLARE_ACCOUNT_ID` | variable | The personal Cloudflare account |
+
+Run the Worker locally against any MySQL that has a password:
 
 ```bash
-docker build --platform linux/amd64 -t wicc .
-docker run -p 8080:8080 wicc        # http://localhost:8080
+npm run build --prefix frontend
+cd cloudflare && npm install
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="mysql://user:pass@127.0.0.1:3306/final_project" npx wrangler dev
 ```
 
-With no `DATABASE_URL`, the container starts its own MySQL, then migrates and seeds it on boot. Container storage is ephemeral, so **the data resets every time the container restarts**. To keep data, point it at an external MySQL: `-e DATABASE_URL=mysql://...` (add `-e SEED=1` once to load the seed).
-
-Deploy to Cloudflare (needs Docker running and a Workers Paid plan):
-
-```bash
-cd cloudflare
-npm install
-npx wrangler deploy                       # builds ../Dockerfile and pushes it
-npx wrangler secret put DATABASE_URL      # optional: use an external MySQL
-```
-
-The Worker (`cloudflare/src/index.ts`) sends every request to one container instance, which sleeps after 2 hours idle.
-
-`.github/workflows/deploy.yml` runs `wrangler deploy` on every push to `main`. It needs a `CLOUDFLARE_API_TOKEN` repository secret (Cloudflare's "Edit Cloudflare Workers" token template) and a `CLOUDFLARE_ACCOUNT_ID` repository variable.
+There's also a `Dockerfile` (frontend + API, no database) for running it anywhere else: `docker run -p 8080:8080 -e DATABASE_URL=mysql://... wicc`.
 
 ## ERD
 

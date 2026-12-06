@@ -68,7 +68,8 @@ All timestamps are stored in UTC. The connection pool (`src/db/index.ts`) sets e
 src/env.ts          loads + validates .env
 src/db/schema.ts    tables and relations
 src/db/index.ts     `db` client (mysql2 pool)
-src/server.ts       JSON API used by the frontend
+src/api.ts          JSON API routes (shared by Node and the Worker)
+src/server.ts       Node host for the API
 seeds/<table>.ts    seed rows, one file per table
 seeds/index.ts      insert order (parents before children)
 scripts/seed.ts     seeding runner

@@ -2,22 +2,27 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "western-international-case-competition",
   "main": "src/index.ts",
+  // Personal Cloudflare account (Ethan.rong@gmail.com's Account). Pinned so a
+  // deploy can never land in another account Wrangler happens to be logged into.
+  "account_id": "3422ac77a991596e66b84338c576aead",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "containers": [
-    {
-      "class_name": "WiccApp",
-      // Built from the repo-root Dockerfile (frontend + API + embedded MySQL).
-      "image": "../Dockerfile",
-      "image_build_context": "..",
-      // 4 GiB / 1/2 vCPU: room for MySQL + Node. "basic" (1 GiB) also works but boots slower.
-      "instance_type": "standard-1",
-      // One instance so every visitor sees the same database.
-      "max_instances": 1
-    }
-  ],
-  "durable_objects": {
-    "bindings": [{ "name": "APP", "class_name": "WiccApp" }]
+
+  // The built React app (npm run build in ../frontend). Only /api/* reaches the Worker code.
+  "assets": {
+    "directory": "../frontend/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WiccApp"] }]
+
+  // MySQL runs on a separate hosted service; the Worker reaches it through Hyperdrive.
+  // The deploy workflow creates the Hyperdrive config from the DATABASE_URL secret and
+  // swaps its id in here. Locally: set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+
+  // backend/queries/*.sql are bundled as text for /api/reports.
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+
+  "routes": [{ "pattern": "ivey-db.ethan-rng-project.me", "custom_domain": true }]
 }
