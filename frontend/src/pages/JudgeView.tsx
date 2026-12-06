@@ -1,18 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2, Clock, MapPin, Pencil, Users } from "lucide-react";
-import { post, useApi, type Directory, type JudgePortal } from "../api";
-import { navigate, rememberId } from "../router";
+import { post, useApi, type JudgePortal } from "../api";
 import { Badge, Button, Card, DataTable, ErrorBox, Loading, PageHeader, Stat, inputClass, num, time } from "../ui";
 import { DeltaCell, ScoreEntry } from "./shared";
 
 type Assignment = JudgePortal["assignments"][number];
 
 /** What one judge sees: their queue of presentations to score, then what they've already submitted. */
-export function JudgeView({ id }: { id: number | null }) {
-  useEffect(() => {
-    if (id) rememberId("judge-view", id);
-  }, [id]);
-  if (!id) return <PickJudge />;
+export function JudgeView({ id }: { id: number }) {
   return <JudgeHome id={id} />;
 }
 
@@ -170,31 +165,5 @@ function QueueCard({ a, onSaved }: { a: Assignment; onSaved: () => void }) {
         </div>
       </div>
     </form>
-  );
-}
-
-function PickJudge() {
-  const { data, error, reload } = useApi<Directory>("/portal/directory");
-  const [q, setQ] = useState("");
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!data) return <Loading />;
-  const rows = data.judges.filter((j) => `${j.name} ${j.affiliation}`.toLowerCase().includes(q.trim().toLowerCase()));
-  return (
-    <>
-      <PageHeader title="Judge view" description="Pick a judge to see the console as they would: their own queue of presentations and the scores they've submitted." />
-      <Card flush title={`${num(rows.length)} judges`} actions={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name or sponsor" className={`${inputClass} w-60`} />}>
-        <DataTable
-          rows={rows}
-          rowKey={(j) => j.account_id}
-          onRowClick={(j) => navigate("judge-view", j.account_id)}
-          maxHeight={640}
-          columns={[
-            { key: "name", label: "Judge", render: (j) => <span className="font-medium">{j.name}</span> },
-            { key: "affiliation", label: "Affiliation", render: (j) => <span className="text-ink-muted">{j.affiliation}</span> },
-            { key: "pending", label: "To score", align: "right", render: (j) => (j.pending ? <Badge tone="pending">{j.pending}</Badge> : <span className="text-ink-faint">0</span>) },
-          ]}
-        />
-      </Card>
-    </>
   );
 }

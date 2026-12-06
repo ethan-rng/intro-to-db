@@ -12,59 +12,38 @@ A MySQL database for running the Western International Case Competition's judgin
 
 ## Running it
 
+Everything runs from this folder with `npm run <script>`:
+
 ```bash
-# 1. Database (first time)
-cd backend
-npm install
-cp .env.example .env          # point DATABASE_URL at your MySQL
-npm run db:migrate && npm run db:seed
-
-# 2. API: http://localhost:3001
-npm run api
-
-# 3. Frontend: http://localhost:5173 (in another terminal)
-cd ../frontend
-npm install
-npm run dev
+npm run setup        # install all packages; creates backend/.env (set DATABASE_URL to your MySQL)
+npm run db:reset     # create the tables and load the seed data (first time, or to wipe and reload)
+npm run dev          # API on :3001 + website on http://localhost:5173, in one terminal
 ```
+
+| Script | What it does |
+| --- | --- |
+| `setup` | Install root, backend, frontend and Worker packages; create `backend/.env` if missing |
+| `dev` | Run the API and the website together (Ctrl+C stops both) |
+| `dev:api` / `dev:web` | Run just one of them |
+| `dev:worker` | Build the frontend and run the Cloudflare Worker locally (see [Deployment](#deployment-cloudflare-workers)) |
+| `build` | Build the frontend into `frontend/dist` |
+| `typecheck` | Type-check the backend, frontend and Worker |
+| `db:start` | Start a local MySQL in Docker (`backend/start-database.sh`) |
+| `db:migrate` | Apply migrations in `backend/drizzle/` |
+| `db:seed` | Wipe and re-insert the seed data |
+| `db:reset` | `db:migrate` then `db:seed` |
+| `db:generate` | Create a migration after changing `backend/src/db/schema.ts` |
+| `db:studio` | Open Drizzle Studio |
+| `db:export` | Write `schemas/schema.sql` and `schemas/seed.sql` |
+| `db:erd` | Redraw the ERD in `backend/schemas/` |
+| `docker:build` / `docker:run` | Build the app image, then run it on http://localhost:8080 against `DATABASE_URL` from `backend/.env` (`localhost` is swapped for `host.docker.internal` so the container can reach a MySQL on your machine; Ctrl+C stops it) |
+| `clean` | Delete every `node_modules`, `frontend/dist` and `.wrangler` |
 
 The Vite dev server forwards `/api/*` to the API on port 3001.
 
-## Deployment (Cloudflare Workers)
-
-MySQL always runs on a separate hosted service. The app never runs its own database.
-
-- **Frontend:** built by Vite and served as Worker static assets.
-- **API:** `backend/src/api.ts` runs inside the Worker (`cloudflare/src/index.ts`) and reaches MySQL through Cloudflare Hyperdrive.
-- **Free plan:** no containers, so no Workers Paid plan needed.
-
-`.github/workflows/deploy.yml` runs on every push to `main`: it applies migrations to the hosted MySQL, creates/updates the `wicc-mysql` Hyperdrive config, builds the frontend and runs `wrangler deploy` (custom domain `ivey-db.ethan-rng-project.me`). Run it by hand from the Actions tab with **seed** ticked to wipe and re-seed the database.
-
-It needs, under Settings → Secrets and variables → Actions:
-
-| Name | Kind | Value |
-| --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | secret | Token with Workers Scripts: Edit, Hyperdrive: Edit (account) and Workers Routes: Edit (zone `ethan-rng-project.me`) |
-| `DATABASE_URL` | secret | `mysql://user:password@host:port/dbname` for the hosted MySQL |
-| `CLOUDFLARE_ACCOUNT_ID` | variable | The personal Cloudflare account |
-
-Run the Worker locally against any MySQL that has a password:
-
-```bash
-npm run build --prefix frontend
-cd cloudflare && npm install
-CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="mysql://user:pass@127.0.0.1:3306/final_project" npx wrangler dev
-```
-
-There's also a `Dockerfile` (frontend + API, no database) for running it anywhere else: `docker run -p 8080:8080 -e DATABASE_URL=mysql://... wicc`.
-
-## ERD
-
-`.github/workflows/erd.yml` runs `npm run db:erd` on every push to `main` and commits `backend/schemas/erd-barker.{svg,png,md}` if they changed.
-
 ## The console
 
-The console has a full-height sidebar, a breadcrumb top bar (each page shows the tables it reads from), and global search (press `/`) across teams, people and sponsors. Its pages map onto the schema:
+The root page (`#/`) is a sign-in screen: choose a role (organizer, judge, sponsor or competitor), then click a person to sign in as them. There are no passwords. It also shows the live row count and has buttons for the managerial questions, the ERD and the case document (`frontend/public/assets/case.pdf`, currently a placeholder; replace the file to update it). The console has a full-height sidebar, a breadcrumb top bar (each page shows the tables it reads from), and global search (press `/`) across teams, people and sponsors. Its pages map onto the schema:
 
 | Page | Tables | What you can do |
 | --- | --- | --- |

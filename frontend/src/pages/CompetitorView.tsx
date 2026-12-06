@@ -1,18 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AtSign, Check, Circle, Clock, GraduationCap, Mail, MapPin, MessageSquare, Minus, School, Trophy, UserRound, X } from "lucide-react";
-import { useApi, type CompetitorPortal, type Directory, type RankedPresentation } from "../api";
-import { navigate, rememberId } from "../router";
-import { Badge, Card, DataTable, ErrorBox, Loading, PageHeader, inputClass, money, num, time } from "../ui";
+import { useApi, type CompetitorPortal, type RankedPresentation } from "../api";
+import { Badge, Card, DataTable, ErrorBox, Loading, PageHeader, money, num, time } from "../ui";
 
 /**
  * What one competitor sees. Everything is read-only and derived from the existing
  * tables (see GET /api/portal/competitors/:id); the data model is unchanged.
  */
-export function CompetitorView({ id }: { id: number | null }) {
-  useEffect(() => {
-    if (id) rememberId("competitor-view", id);
-  }, [id]);
-  if (!id) return <PickCompetitor />;
+export function CompetitorView({ id }: { id: number }) {
   return <CompetitorHome id={id} />;
 }
 
@@ -628,30 +623,4 @@ function people(rows: CompetitorPortal["staff"]) {
 
 function Empty({ children }: { children: ReactNode }) {
   return <div className="border border-line bg-surface px-5 py-6 text-sm text-ink-muted">{children}</div>;
-}
-
-function PickCompetitor() {
-  const { data, error, reload } = useApi<Directory>("/portal/directory");
-  const [q, setQ] = useState("");
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!data) return <Loading />;
-  const needle = q.trim().toLowerCase();
-  const rows = data.competitors.filter((c) => `${c.name} ${c.team_name}`.toLowerCase().includes(needle));
-  return (
-    <>
-      <PageHeader title="Competitor view" description="Pick a competitor to see the console as they would: their team's results, judge feedback, prizes and schedule." />
-      <Card flush title={`${num(rows.length)} competitors`} actions={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name or team" className={`${inputClass} w-60`} />}>
-        <DataTable
-          rows={rows.slice(0, 300)}
-          rowKey={(c) => c.account_id}
-          onRowClick={(c) => navigate("competitor-view", c.account_id)}
-          maxHeight={640}
-          columns={[
-            { key: "name", label: "Competitor", render: (c) => <span className="font-medium">{c.name}</span> },
-            { key: "team_name", label: "Team", render: (c) => <span className="text-ink-muted">{c.team_name}</span> },
-          ]}
-        />
-      </Card>
-    </>
-  );
 }

@@ -233,7 +233,13 @@ export interface SearchResults {
 
 // Role views ------------------------------------------------------------------
 
+export interface RowCounts {
+  total: number;
+  tables: { name: string; n: number }[];
+}
+
 export interface Directory {
+  organizers: { account_id: number; name: string; department: string; position: string | null }[];
   judges: { account_id: number; name: string; affiliation: string; pending: number }[];
   sponsors: { sponsor_id: number; company_name: string; tier_name: string }[];
   competitors: { account_id: number; name: string; team_name: string }[];

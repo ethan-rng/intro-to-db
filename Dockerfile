@@ -22,4 +22,4 @@ RUN rm -f .env
 COPY --from=frontend /app/frontend/dist /app/public
 ENV NODE_ENV=production API_PORT=8080 STATIC_DIR=/app/public
 EXPOSE 8080
-CMD ["npx", "tsx", "src/server.ts"]
+CMD ["node", "--import", "tsx", "src/server.ts"]

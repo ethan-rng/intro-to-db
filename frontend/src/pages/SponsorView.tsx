@@ -1,15 +1,9 @@
-import { useEffect, useState } from "react";
 import { Trophy } from "lucide-react";
-import { useApi, type Directory, type SponsorPortal } from "../api";
-import { navigate, rememberId } from "../router";
-import { Badge, Card, DataTable, ErrorBox, Loading, PageHeader, Stat, date, inputClass, money, num } from "../ui";
+import { useApi, type SponsorPortal } from "../api";
+import { Badge, Card, DataTable, ErrorBox, Loading, PageHeader, Stat, date, money, num } from "../ui";
 
 /** What one sponsor sees: their tier and benefits, the judges they sent, the prizes they fund and the teams they met. */
-export function SponsorView({ id }: { id: number | null }) {
-  useEffect(() => {
-    if (id) rememberId("sponsor-view", id);
-  }, [id]);
-  if (!id) return <PickSponsor />;
+export function SponsorView({ id }: { id: number }) {
   return <SponsorHome id={id} />;
 }
 
@@ -126,31 +120,6 @@ function SponsorHome({ id }: { id: number }) {
             { key: "members", label: "Members", align: "right" },
             { key: "scores", label: "Your scores", align: "right" },
             { key: "avg_score", label: "Avg", align: "right", render: (t) => <span className="font-semibold">{num(t.avg_score, 1)}</span> },
-          ]}
-        />
-      </Card>
-    </>
-  );
-}
-
-function PickSponsor() {
-  const { data, error, reload } = useApi<Directory>("/portal/directory");
-  const [q, setQ] = useState("");
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!data) return <Loading />;
-  const rows = data.sponsors.filter((s) => s.company_name.toLowerCase().includes(q.trim().toLowerCase()));
-  return (
-    <>
-      <PageHeader title="Sponsor view" description="Pick a sponsor to see the console as they would: their tier, judges, prizes and the teams their judges met." />
-      <Card flush title={`${num(rows.length)} sponsors`} actions={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by company" className={`${inputClass} w-56`} />}>
-        <DataTable
-          rows={rows}
-          rowKey={(s) => s.sponsor_id}
-          onRowClick={(s) => navigate("sponsor-view", s.sponsor_id)}
-          maxHeight={640}
-          columns={[
-            { key: "company_name", label: "Company", render: (s) => <span className="font-medium">{s.company_name}</span> },
-            { key: "tier_name", label: "Tier", render: (s) => <Badge tone={s.tier_name === "Platinum" || s.tier_name === "Gold" ? "brand" : "neutral"}>{s.tier_name}</Badge> },
           ]}
         />
       </Card>

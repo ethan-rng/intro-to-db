@@ -339,7 +339,14 @@ route("GET", "/api/portal/directory", async () => {
     JOIN user_account u ON u.account_id = c.account_id
     JOIN team t         ON t.team_id = c.team_id
     ORDER BY t.team_name, u.last_name, u.first_name`);
-  return { judges, sponsors, competitors };
+  const organizers = await q(`
+    SELECT o.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name,
+           d.department_name AS department, o.position
+    FROM organizer o
+    JOIN user_account u ON u.account_id = o.account_id
+    JOIN department d   ON d.department_id = o.department_id
+    ORDER BY d.department_name, u.last_name, u.first_name`);
+  return { organizers, judges, sponsors, competitors };
 });
 
 route("GET", "/api/portal/competitors/:id", async ({ params }) => {
@@ -658,6 +665,23 @@ route("GET", "/api/reports", async () =>
   ),
 );
 
+const mysqlString = (s: string) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
+
+// Exact row count of every table (for the sign-in page). Table names come from
+// information_schema, so they're safe to quote into the UNION.
+route("GET", "/api/rows", async () => {
+  const tables = await q<{ name: string }>(
+    `SELECT table_name AS name FROM information_schema.tables
+     WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name NOT LIKE '\\_\\_%'
+     ORDER BY table_name`,
+  );
+  if (!tables.length) return { total: 0, tables: [] };
+  const sql = tables
+    .map(({ name }) => `SELECT ${mysqlString(name)} AS name, COUNT(*) AS n FROM \`${name.replace(/`/g, "``")}\``)
+    .join(" UNION ALL ");
+  const counts = (await q<{ name: string; n: number }>(sql)).sort((x, y) => y.n - x.n);
+  return { total: counts.reduce((sum, t) => sum + Number(t.n), 0), tables: counts };
+});
 route("GET", "/api/search", async ({ query }) => {
   const term = like(query.get("q")?.trim() || null);
   if (!term) return { teams: [], people: [], sponsors: [] };
