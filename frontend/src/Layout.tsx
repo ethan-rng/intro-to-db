@@ -22,53 +22,29 @@ import { initials } from "./pages/SignIn";
 type ConsolePage = Exclude<Page, "signin">;
 
 /**
- * The mark: "WI / CC" in custom block letters on Western purple, with a green base band
- * (the purple-plus-green pairing of Western's Ivey clubs). Same artwork as public/favicon.svg.
+ * The mark: "WICC" in IBM Plex Serif between two fine rules, on deep Western purple, like a
+ * nameplate (the restrained, typographic style of Western's established clubs). Letters are
+ * outlines, not live text, so it matches public/favicon.svg exactly.
  */
 export function Logo({ className = "size-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" fill="#4F2683" />
-      <rect y="28.5" width="32" height="3.5" fill="#15803D" />
-      <path d="M3.50 4.00 L6.50 4.00 L8.23 11.05 L10.75 7.15 L13.75 7.15 L16.27 11.05 L18.00 4.00 L21.00 4.00 L18.13 14.50 L14.41 14.50 L12.25 10.90 L10.09 14.50 L6.37 14.50Z" fill="#FFFFFF" />
-      <rect x="24.00" y="4" width="3" height="10.5" fill="#FFFFFF" />
-      <rect x="22.5" y="4" width="6" height="2.40" fill="#FFFFFF" />
-      <rect x="22.5" y="12.10" width="6" height="2.40" fill="#FFFFFF" />
-      <rect x="3.5" y="16" width="11" height="3" fill="#FFFFFF" />
-      <rect x="3.5" y="16" width="3" height="10" fill="#FFFFFF" />
-      <rect x="3.5" y="23" width="11" height="3" fill="#FFFFFF" />
-      <rect x="11.5" y="16" width="3" height="3.60" fill="#FFFFFF" />
-      <rect x="11.5" y="22.40" width="3" height="3.60" fill="#FFFFFF" />
-      <rect x="17.5" y="16" width="11" height="3" fill="#FFFFFF" />
-      <rect x="17.5" y="16" width="3" height="10" fill="#FFFFFF" />
-      <rect x="17.5" y="23" width="11" height="3" fill="#FFFFFF" />
-      <rect x="25.5" y="16" width="3" height="3.60" fill="#FFFFFF" />
-      <rect x="25.5" y="22.40" width="3" height="3.60" fill="#FFFFFF" />
+      <rect width="32" height="32" fill="#331A5E" />
+      <rect x="5" y="9.55" width="22" height="0.75" fill="#fff" fillOpacity=".75" />
+      <rect x="5" y="21.70" width="22" height="0.75" fill="#fff" fillOpacity=".75" />
+      <path d="M6.58 18.71L5.39 13.80L5.00 13.80L5.00 13.29L7.28 13.29L7.28 13.80L6.66 13.80L7.55 17.61L7.58 17.61L8.66 13.29L9.70 13.29L10.83 17.61L10.86 17.61L11.70 13.80L11.08 13.80L11.08 13.29L12.74 13.29L12.74 13.80L12.36 13.80L11.16 18.71L9.95 18.71L8.89 14.80L8.86 14.80L7.79 18.71L6.58 18.71ZM13.56 18.71L13.56 18.20L14.10 18.20L14.10 13.80L13.56 13.80L13.56 13.29L15.90 13.29L15.90 13.80L15.36 13.80L15.36 18.20L15.90 18.20L15.90 18.71L13.56 18.71ZM19.43 18.80L19.43 18.80Q18.84 18.80 18.40 18.59Q17.95 18.37 17.64 18.00Q17.33 17.62 17.17 17.11Q17.01 16.60 17.01 16.01L17.01 16.01Q17.01 15.32 17.20 14.80Q17.39 14.27 17.71 13.92Q18.03 13.56 18.45 13.38Q18.88 13.20 19.33 13.20L19.33 13.20Q19.58 13.20 19.77 13.25Q19.96 13.30 20.10 13.38Q20.24 13.45 20.33 13.55Q20.43 13.65 20.47 13.74L20.47 13.74L20.52 13.74L20.52 13.29L21.42 13.29L21.42 15.01L20.52 15.01L20.52 14.67Q20.52 14.27 20.26 14.03Q20.00 13.79 19.50 13.79L19.50 13.79Q18.98 13.79 18.69 14.11Q18.39 14.44 18.39 15.14L18.39 15.14L18.39 16.71Q18.39 17.08 18.49 17.33Q18.58 17.59 18.75 17.76Q18.91 17.93 19.14 18.01Q19.37 18.09 19.64 18.09L19.64 18.09Q20.14 18.09 20.49 17.83Q20.83 17.57 21.01 17.13L21.01 17.13L21.45 17.38Q21.35 17.68 21.16 17.94Q20.98 18.20 20.72 18.39Q20.46 18.58 20.13 18.69Q19.81 18.80 19.43 18.80ZM24.97 18.80L24.97 18.80Q24.39 18.80 23.95 18.59Q23.50 18.37 23.19 18.00Q22.88 17.62 22.72 17.11Q22.56 16.60 22.56 16.01L22.56 16.01Q22.56 15.32 22.75 14.80Q22.94 14.27 23.26 13.92Q23.58 13.56 24.00 13.38Q24.42 13.20 24.88 13.20L24.88 13.20Q25.13 13.20 25.32 13.25Q25.51 13.30 25.65 13.38Q25.79 13.45 25.88 13.55Q25.98 13.65 26.02 13.74L26.02 13.74L26.07 13.74L26.07 13.29L26.97 13.29L26.97 15.01L26.07 15.01L26.07 14.67Q26.07 14.27 25.81 14.03Q25.55 13.79 25.05 13.79L25.05 13.79Q24.53 13.79 24.24 14.11Q23.94 14.44 23.94 15.14L23.94 15.14L23.94 16.71Q23.94 17.08 24.04 17.33Q24.13 17.59 24.30 17.76Q24.46 17.93 24.69 18.01Q24.92 18.09 25.19 18.09L25.19 18.09Q25.69 18.09 26.03 17.83Q26.38 17.57 26.56 17.13L26.56 17.13L27.00 17.38Q26.90 17.68 26.71 17.94Q26.53 18.20 26.27 18.39Q26.01 18.58 25.68 18.69Q25.35 18.80 24.97 18.80Z" fill="#fff" />
     </svg>
   );
 }
 
-/** The wordmark: "WICC" on one line, same lettering as the mark. For large placements. */
-export function Wordmark({ className = "h-14" }: { className?: string }) {
+/** The event name in small-caps serif, set beside the mark. */
+export function BrandName({ size = "sm" }: { size?: "sm" | "lg" }) {
+  const scale = size === "lg" ? "text-[15px] tracking-[0.12em]" : "text-[10.5px] tracking-[0.08em]";
   return (
-    <svg viewBox="0 0 52.6 20" className={className} role="img" aria-label="WICC">
-      <rect width="52.6" height="20" fill="#4F2683" />
-      <rect y="17.5" width="52.6" height="2.5" fill="#15803D" />
-      <path d="M3.00 4.00 L5.40 4.00 L7.32 13.24 L9.80 7.60 L12.20 7.60 L14.68 13.24 L16.60 4.00 L19.00 4.00 L16.17 16.00 L13.19 16.00 L11.00 10.60 L8.81 16.00 L5.83 16.00Z" fill="#FFFFFF" />
-      <rect x="22.50" y="4" width="2.4" height="12" fill="#FFFFFF" />
-      <rect x="21.2" y="4" width="5" height="1.92" fill="#FFFFFF" />
-      <rect x="21.2" y="14.08" width="5" height="1.92" fill="#FFFFFF" />
-      <rect x="28.4" y="4" width="9.5" height="2.4" fill="#FFFFFF" />
-      <rect x="28.4" y="4" width="2.4" height="12" fill="#FFFFFF" />
-      <rect x="28.4" y="13.6" width="9.5" height="2.4" fill="#FFFFFF" />
-      <rect x="35.5" y="4" width="2.4" height="2.90" fill="#FFFFFF" />
-      <rect x="35.5" y="13.10" width="2.4" height="2.90" fill="#FFFFFF" />
-      <rect x="40.099999999999994" y="4" width="9.5" height="2.4" fill="#FFFFFF" />
-      <rect x="40.099999999999994" y="4" width="2.4" height="12" fill="#FFFFFF" />
-      <rect x="40.099999999999994" y="13.6" width="9.5" height="2.4" fill="#FFFFFF" />
-      <rect x="47.199999999999996" y="4" width="2.4" height="2.90" fill="#FFFFFF" />
-      <rect x="47.199999999999996" y="13.10" width="2.4" height="2.90" fill="#FFFFFF" />
-    </svg>
+    <span className={`block whitespace-nowrap font-serif font-semibold uppercase leading-[1.35] text-ink ${scale}`}>
+      <span className="block">Western International</span>
+      <span className="block">Case Competition</span>
+    </span>
   );
 }
 
@@ -171,10 +147,7 @@ function Sidebar({ page, id, open, onClose }: { page: ConsolePage; id: number | 
       >
         <div className="flex h-14 items-center gap-2.5 border-b border-line px-4">
           <Logo />
-          <div className="min-w-0 leading-tight">
-            <div className="text-[13px] font-semibold text-ink">Western International</div>
-            <div className="text-[13px] font-semibold text-ink">Case Competition</div>
-          </div>
+          <BrandName />
         </div>
 
         <SignedInAs page={page} id={id} />

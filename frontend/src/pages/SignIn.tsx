@@ -3,7 +3,7 @@ import { ArrowRight, Award, BarChart3, CalendarClock, ChevronRight, Database, Ex
 import erdUrl from "../../../backend/schemas/erd-barker.svg?url";
 import { useApi, type Directory, type Overview, type Report, type RowCounts } from "../api";
 import { ReportCard } from "./Reports";
-import { Logo, Wordmark } from "../Layout";
+import { BrandName, Logo } from "../Layout";
 import { signIn, type Role } from "../router";
 import { date, Drawer, ErrorBox, Loading, num } from "../ui";
 
@@ -62,14 +62,17 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="flex h-14 items-center gap-2.5 border-b border-line bg-surface px-4 lg:px-8">
         <Logo />
-        <span className="text-[14px] font-semibold text-ink">Western International Case Competition</span>
+        <BrandName />
         <span className="ml-auto font-mono text-2xs text-ink-faint">judging console</span>
       </header>
 
       <main className="mx-auto grid w-full max-w-[1180px] flex-1 gap-8 px-4 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:px-8 lg:py-16">
         {/* Event panel */}
         <section className="lg:pt-4">
-          <Wordmark className="mb-6 h-14 lg:h-16" />
+          <div className="mb-8 flex items-center gap-4">
+            <Logo className="size-16" />
+            <BrandName size="lg" />
+          </div>
           <div className="text-2xs font-semibold uppercase tracking-[0.08em] text-action">
             {firstRound ? `${date(firstRound.start_time)} · ${firstRound.round_name} round` : "2026 competition"}
           </div>
