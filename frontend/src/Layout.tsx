@@ -22,33 +22,52 @@ import { initials } from "./pages/SignIn";
 type ConsolePage = Exclude<Page, "signin">;
 
 /**
- * The mark: a Western-purple tile with a white podium and star on a green base band
- * (the purple-emblem-plus-green pairing Western's Ivey clubs use). Same artwork as public/favicon.svg.
+ * The mark: "WI / CC" in custom block letters on Western purple, with a green base band
+ * (the purple-plus-green pairing of Western's Ivey clubs). Same artwork as public/favicon.svg.
  */
 export function Logo({ className = "size-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <rect width="32" height="32" fill="#4F2683" />
-      <rect y="26" width="32" height="6" fill="#15803D" />
-      <path d="M5 26V18.5H11.5V12.5H20.5V20.5H27V26Z" fill="#fff" />
-      <path d="M16 3.2 17.2 6.3 20.3 7.5 17.2 8.7 16 11.8 14.8 8.7 11.7 7.5 14.8 6.3Z" fill="#fff" />
+      <rect y="28.5" width="32" height="3.5" fill="#15803D" />
+      <path d="M3.50 4.00 L6.50 4.00 L8.23 11.05 L10.75 7.15 L13.75 7.15 L16.27 11.05 L18.00 4.00 L21.00 4.00 L18.13 14.50 L14.41 14.50 L12.25 10.90 L10.09 14.50 L6.37 14.50Z" fill="#FFFFFF" />
+      <rect x="24.00" y="4" width="3" height="10.5" fill="#FFFFFF" />
+      <rect x="22.5" y="4" width="6" height="2.40" fill="#FFFFFF" />
+      <rect x="22.5" y="12.10" width="6" height="2.40" fill="#FFFFFF" />
+      <rect x="3.5" y="16" width="11" height="3" fill="#FFFFFF" />
+      <rect x="3.5" y="16" width="3" height="10" fill="#FFFFFF" />
+      <rect x="3.5" y="23" width="11" height="3" fill="#FFFFFF" />
+      <rect x="11.5" y="16" width="3" height="3.60" fill="#FFFFFF" />
+      <rect x="11.5" y="22.40" width="3" height="3.60" fill="#FFFFFF" />
+      <rect x="17.5" y="16" width="11" height="3" fill="#FFFFFF" />
+      <rect x="17.5" y="16" width="3" height="10" fill="#FFFFFF" />
+      <rect x="17.5" y="23" width="11" height="3" fill="#FFFFFF" />
+      <rect x="25.5" y="16" width="3" height="3.60" fill="#FFFFFF" />
+      <rect x="25.5" y="22.40" width="3" height="3.60" fill="#FFFFFF" />
     </svg>
   );
 }
 
-/** The seal: the event name around a purple ring, podium and star in the centre. For large placements only. */
-export function Seal({ className = "size-24" }: { className?: string }) {
+/** The wordmark: "WICC" on one line, same lettering as the mark. For large placements. */
+export function Wordmark({ className = "h-14" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Western International Case Competition seal">
-      <circle cx="60" cy="60" r="59" fill="#4F2683"/>
-      <circle cx="60" cy="60" r="54.5" fill="none" stroke="#fff" strokeWidth="1.2"/>
-      <circle cx="60" cy="60" r="34" fill="#fff"/>
-      <circle cx="60" cy="60" r="31" fill="none" stroke="#15803D" strokeWidth="1.2"/>
-      <g fontFamily="Helvetica, Arial, sans-serif" fontSize="7.3" fontWeight="700" fill="#fff"><text x="17.61" y="45.52" transform="rotate(-71.14 17.61 45.52)" textAnchor="middle" dominantBaseline="central">W</text><text x="20.32" y="39.20" transform="rotate(-62.34 20.32 39.20)" textAnchor="middle" dominantBaseline="central">E</text><text x="23.38" y="34.20" transform="rotate(-54.83 23.38 34.20)" textAnchor="middle" dominantBaseline="central">S</text><text x="26.92" y="29.79" transform="rotate(-47.59 26.92 29.79)" textAnchor="middle" dominantBaseline="central">T</text><text x="31.00" y="25.86" transform="rotate(-40.35 31.00 25.86)" textAnchor="middle" dominantBaseline="central">E</text><text x="35.87" y="22.25" transform="rotate(-32.58 35.87 22.25)" textAnchor="middle" dominantBaseline="central">R</text><text x="41.38" y="19.25" transform="rotate(-24.56 41.38 19.25)" textAnchor="middle" dominantBaseline="central">N</text><text x="48.60" y="16.67" transform="rotate(-14.74 48.60 16.67)" textAnchor="middle" dominantBaseline="central">I</text><text x="53.15" y="15.73" transform="rotate(-8.79 53.15 15.73)" textAnchor="middle" dominantBaseline="central">N</text><text x="58.99" y="15.21" transform="rotate(-1.29 58.99 15.21)" textAnchor="middle" dominantBaseline="central">T</text><text x="64.65" y="15.44" transform="rotate(5.95 64.65 15.44)" textAnchor="middle" dominantBaseline="central">E</text><text x="70.62" y="16.48" transform="rotate(13.71 70.62 16.48)" textAnchor="middle" dominantBaseline="central">R</text><text x="76.59" y="18.38" transform="rotate(21.73 76.59 18.38)" textAnchor="middle" dominantBaseline="central">N</text><text x="82.23" y="21.11" transform="rotate(29.75 82.23 21.11)" textAnchor="middle" dominantBaseline="central">A</text><text x="87.12" y="24.34" transform="rotate(37.26 87.12 24.34)" textAnchor="middle" dominantBaseline="central">T</text><text x="90.37" y="27.07" transform="rotate(42.68 90.37 27.07)" textAnchor="middle" dominantBaseline="central">I</text><text x="93.76" y="30.55" transform="rotate(48.89 93.76 30.55)" textAnchor="middle" dominantBaseline="central">O</text><text x="97.65" y="35.71" transform="rotate(57.17 97.65 35.71)" textAnchor="middle" dominantBaseline="central">N</text><text x="100.67" y="41.20" transform="rotate(65.19 100.67 41.20)" textAnchor="middle" dominantBaseline="central">A</text><text x="102.77" y="46.67" transform="rotate(72.69 102.77 46.67)" textAnchor="middle" dominantBaseline="central">L</text><text x="21.16" y="82.33" transform="rotate(60.10 21.16 82.33)" textAnchor="middle" dominantBaseline="central">C</text><text x="25.12" y="88.12" transform="rotate(51.12 25.12 88.12)" textAnchor="middle" dominantBaseline="central">A</text><text x="29.79" y="93.08" transform="rotate(42.40 29.79 93.08)" textAnchor="middle" dominantBaseline="central">S</text><text x="34.99" y="97.17" transform="rotate(33.93 34.99 97.17)" textAnchor="middle" dominantBaseline="central">E</text><text x="44.40" y="102.00" transform="rotate(20.38 44.40 102.00)" textAnchor="middle" dominantBaseline="central">C</text><text x="51.35" y="103.96" transform="rotate(11.14 51.35 103.96)" textAnchor="middle" dominantBaseline="central">O</text><text x="58.92" y="104.79" transform="rotate(1.38 58.92 104.79)" textAnchor="middle" dominantBaseline="central">M</text><text x="66.13" y="104.38" transform="rotate(-7.86 66.13 104.38)" textAnchor="middle" dominantBaseline="central">P</text><text x="72.59" y="102.99" transform="rotate(-16.33 72.59 102.99)" textAnchor="middle" dominantBaseline="central">E</text><text x="78.60" y="100.76" transform="rotate(-24.53 78.60 100.76)" textAnchor="middle" dominantBaseline="central">T</text><text x="83.02" y="98.43" transform="rotate(-30.92 83.02 98.43)" textAnchor="middle" dominantBaseline="central">I</text><text x="87.15" y="95.63" transform="rotate(-37.31 87.15 95.63)" textAnchor="middle" dominantBaseline="central">T</text><text x="90.95" y="92.39" transform="rotate(-43.69 90.95 92.39)" textAnchor="middle" dominantBaseline="central">I</text><text x="94.75" y="88.28" transform="rotate(-50.86 94.75 88.28)" textAnchor="middle" dominantBaseline="central">O</text><text x="98.84" y="82.33" transform="rotate(-60.10 98.84 82.33)" textAnchor="middle" dominantBaseline="central">N</text></g>
-      <path d="M15.2 57.6 16.6 60 15.2 62.4 13.8 60Z M104.8 57.6 106.2 60 104.8 62.4 103.4 60Z" fill="#86EFAC"/>
-      <path d="M40 76V66H49V58H71V68H80V76Z" fill="#4F2683"/>
-      <rect x="40" y="76" width="40" height="3.2" fill="#15803D"/>
-      <path d="M60 39 61.8 44.2 67 46 61.8 47.8 60 53 58.2 47.8 53 46 58.2 44.2Z" fill="#15803D"/>
+    <svg viewBox="0 0 52.6 20" className={className} role="img" aria-label="WICC">
+      <rect width="52.6" height="20" fill="#4F2683" />
+      <rect y="17.5" width="52.6" height="2.5" fill="#15803D" />
+      <path d="M3.00 4.00 L5.40 4.00 L7.32 13.24 L9.80 7.60 L12.20 7.60 L14.68 13.24 L16.60 4.00 L19.00 4.00 L16.17 16.00 L13.19 16.00 L11.00 10.60 L8.81 16.00 L5.83 16.00Z" fill="#FFFFFF" />
+      <rect x="22.50" y="4" width="2.4" height="12" fill="#FFFFFF" />
+      <rect x="21.2" y="4" width="5" height="1.92" fill="#FFFFFF" />
+      <rect x="21.2" y="14.08" width="5" height="1.92" fill="#FFFFFF" />
+      <rect x="28.4" y="4" width="9.5" height="2.4" fill="#FFFFFF" />
+      <rect x="28.4" y="4" width="2.4" height="12" fill="#FFFFFF" />
+      <rect x="28.4" y="13.6" width="9.5" height="2.4" fill="#FFFFFF" />
+      <rect x="35.5" y="4" width="2.4" height="2.90" fill="#FFFFFF" />
+      <rect x="35.5" y="13.10" width="2.4" height="2.90" fill="#FFFFFF" />
+      <rect x="40.099999999999994" y="4" width="9.5" height="2.4" fill="#FFFFFF" />
+      <rect x="40.099999999999994" y="4" width="2.4" height="12" fill="#FFFFFF" />
+      <rect x="40.099999999999994" y="13.6" width="9.5" height="2.4" fill="#FFFFFF" />
+      <rect x="47.199999999999996" y="4" width="2.4" height="2.90" fill="#FFFFFF" />
+      <rect x="47.199999999999996" y="13.10" width="2.4" height="2.90" fill="#FFFFFF" />
     </svg>
   );
 }
