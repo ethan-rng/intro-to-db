@@ -71,14 +71,14 @@ export function Stat({ label, value, sub, accent }: { label: string; value: Reac
   );
 }
 
-type Tone = "neutral" | "blue" | "green" | "amber" | "red" | "orange";
+type Tone = "neutral" | "accent" | "green" | "pending" | "red" | "brand";
 const TONES: Record<Tone, string> = {
   neutral: "bg-sunken text-ink-muted border-line",
-  blue: "bg-action-soft text-action border-action/25",
+  accent: "bg-action-soft text-action border-action/25",
   green: "bg-ok-soft text-ok border-ok/25",
-  amber: "bg-warn-soft text-warn border-warn/25",
+  pending: "bg-warn-soft text-warn border-warn/25",
   red: "bg-bad-soft text-bad border-bad/25",
-  orange: "bg-brand-soft text-brand-dark border-brand/30",
+  brand: "bg-brand-soft text-brand-dark border-brand/30",
 };
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return <span className={`inline-flex items-center whitespace-nowrap border px-1.5 py-px text-2xs font-semibold ${TONES[tone]}`}>{children}</span>;
@@ -126,7 +126,7 @@ export function Segmented<T extends string | number>({
           aria-selected={o.value === value}
           onClick={() => onChange(o.value)}
           className={`h-8 px-3 text-[13px] font-medium transition-colors ${i > 0 ? "border-l border-line-strong" : ""} ${
-            o.value === value ? "bg-ink text-white" : "text-ink-muted hover:bg-sunken hover:text-ink"
+            o.value === value ? "bg-action text-white" : "text-ink-muted hover:bg-sunken hover:text-ink"
           }`}
         >
           {o.label}
@@ -217,9 +217,9 @@ export function DataTable<T>({
 // Small charts
 // ---------------------------------------------------------------------------
 
-export function Meter({ value, max, tone = "blue" }: { value: number; max: number; tone?: "blue" | "green" | "orange" }) {
+export function Meter({ value, max, tone = "accent" }: { value: number; max: number; tone?: "accent" | "green" | "brand" }) {
   const pct = max ? Math.min(100, (value / max) * 100) : 0;
-  const color = { blue: "bg-action", green: "bg-ok", orange: "bg-brand" }[tone];
+  const color = { accent: "bg-action", green: "bg-ok", brand: "bg-brand" }[tone];
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-20 bg-line-soft">

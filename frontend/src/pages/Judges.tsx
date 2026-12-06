@@ -46,7 +46,7 @@ export function Judges({ id }: { id: number | null }) {
                 ),
               },
               { key: "assigned", label: "Assigned", align: "right" },
-              { key: "pending", label: "Pending", align: "right", render: (r) => (r.pending ? <Badge tone="amber">{r.pending}</Badge> : <span className="text-ink-faint">0</span>) },
+              { key: "pending", label: "Pending", align: "right", render: (r) => (r.pending ? <Badge tone="pending">{r.pending}</Badge> : <span className="text-ink-faint">0</span>) },
               { key: "avg_given", label: "Avg given", align: "right", render: (r) => num(r.avg_given, 1) },
               { key: "vs_panel", label: "vs panel", align: "right", render: (r) => <DeltaCell value={r.vs_panel} /> },
             ]}
@@ -80,6 +80,9 @@ function JudgeDrawer({ id, onChanged }: { id: number | null; onChanged: () => vo
             <Stat label="Pending" value={data.assignments.length - scored.length} />
             <Stat label="Avg given" value={num(avg, 1)} accent />
           </div>
+          <a href={`#/judge-view/${data.judge.account_id}`} className="inline-block text-[13px] font-medium text-action no-underline hover:underline">
+            Open {data.judge.name}'s judge view →
+          </a>
           <Card title="Assignments" subtitle="Pending assignments can be scored here" flush>
             <DataTable
               rows={data.assignments}

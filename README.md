@@ -1,6 +1,6 @@
-# Databases Final Project: Hackathon Judging System
+# Western International Case Competition: Judging System
 
-A MySQL database for running a hackathon's judging (accounts, teams, rounds, presentations, judge scores, penalties, sponsors, prizes and organizer shifts), with a JSON API and a web console on top.
+A MySQL database for running the Western International Case Competition's judging (accounts, teams, rounds, presentations, judge scores, penalties, sponsors, prizes and organizer shifts), with a JSON API and a web console on top.
 
 | Folder | What's in it |
 | --- | --- |
@@ -28,6 +28,32 @@ npm run dev
 ```
 
 The Vite dev server forwards `/api/*` to the API on port 3001.
+
+## Docker / Cloudflare Containers
+
+The root `Dockerfile` packages everything into one image: the built frontend, the API (which also serves the frontend), and a MySQL 8.4 server.
+
+```bash
+docker build --platform linux/amd64 -t wicc .
+docker run -p 8080:8080 wicc        # http://localhost:8080
+```
+
+With no `DATABASE_URL`, the container starts its own MySQL, then migrates and seeds it on boot. Container storage is ephemeral, so **the data resets every time the container restarts**. To keep data, point it at an external MySQL: `-e DATABASE_URL=mysql://...` (add `-e SEED=1` once to load the seed).
+
+Deploy to Cloudflare (needs Docker running and a Workers Paid plan):
+
+```bash
+cd cloudflare
+npm install
+npx wrangler deploy                       # builds ../Dockerfile and pushes it
+npx wrangler secret put DATABASE_URL      # optional: use an external MySQL
+```
+
+The Worker (`cloudflare/src/index.ts`) sends every request to one container instance, which sleeps after 2 hours idle.
+
+## ERD
+
+`.github/workflows/erd.yml` runs `npm run db:erd` on every push to `main` and commits `backend/schemas/erd-barker.{svg,png,md}` if they changed.
 
 ## The console
 

@@ -3,8 +3,9 @@ import {
   Award,
   BarChart3,
   CalendarClock,
-  ChevronDown,
   ChevronRight,
+  ClipboardCheck,
+  GraduationCap,
   Database,
   Gavel,
   LayoutDashboard,
@@ -13,8 +14,8 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { api, type SearchResults } from "./api";
-import { navigate, type Page } from "./router";
+import { api, useApi, type Directory, type SearchResults } from "./api";
+import { navigate, recalledId, roleOf, type Page, type Role } from "./router";
 
 /** The one logo: a green tile with a white podium. */
 export function Logo({ className = "size-8" }: { className?: string }) {
@@ -42,7 +43,91 @@ export const NAV: { group?: string; items: { page: Page; label: string; icon: ty
   { group: "Operations", items: [{ page: "organizers", label: "Organizers & Shifts", icon: CalendarClock, table: "organizer · department · shift · room" }] },
   { group: "Analytics", items: [{ page: "reports", label: "Reports", icon: BarChart3, table: "managerial queries" }] },
 ];
-const LABELS = Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.page, i]))) as Record<Page, (typeof NAV)[number]["items"][number]>;
+/** The judge and sponsor views each get their own, much smaller, navigation. */
+const ROLE_NAV: Record<Exclude<Role, "organizer">, (typeof NAV)[number]> = {
+  judge: { group: "Judging", items: [{ page: "judge-view", label: "My assignments", icon: ClipboardCheck, table: "judge_assignment" }] },
+  sponsor: { group: "Sponsorship", items: [{ page: "sponsor-view", label: "Sponsor dashboard", icon: Award, table: "sponsor · judge · prize" }] },
+  competitor: { group: "My team", items: [{ page: "competitor-view", label: "Team dashboard", icon: GraduationCap, table: "competitor · team · presentation" }] },
+};
+const LABELS = Object.fromEntries(
+  [...NAV, ...Object.values(ROLE_NAV)].flatMap((g) => g.items.map((i) => [i.page, i])),
+) as Record<Page, (typeof NAV)[number]["items"][number]>;
+
+const ROLES: { role: Role; label: string }[] = [
+  { role: "organizer", label: "Organizer" },
+  { role: "judge", label: "Judge" },
+  { role: "sponsor", label: "Sponsor" },
+  { role: "competitor", label: "Competitor" },
+];
+function switchRole(role: Role) {
+  if (role === "organizer") return navigate("overview");
+  const page = role === "judge" ? "judge-view" : role === "sponsor" ? "sponsor-view" : "competitor-view";
+  navigate(page, recalledId(page));
+}
+
+/** "View as" switcher plus, for judges and sponsors, which account is signed in. */
+function RoleSwitcher({ page, id }: { page: Page; id: number | null }) {
+  const role = roleOf(page);
+  const dir = useApi<Directory>(role === "organizer" ? null : "/portal/directory");
+  return (
+    <div className="mx-3 mt-3">
+      <div className="mb-1.5 text-2xs font-semibold uppercase tracking-[0.06em] text-ink-faint">View as</div>
+      <div className="grid grid-cols-2 gap-px border border-line-strong bg-line-strong" role="tablist">
+        {ROLES.map((r) => (
+          <button
+            key={r.role}
+            type="button"
+            role="tab"
+            aria-selected={r.role === role}
+            onClick={() => r.role !== role && switchRole(r.role)}
+            className={`h-8 text-[12.5px] font-medium transition-colors ${
+              r.role === role ? "bg-action text-white" : "bg-surface text-ink-muted hover:bg-sunken hover:text-ink"
+            }`}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+      {role !== "organizer" && (
+        <select
+          aria-label={`Signed in as ${role}`}
+          value={id ?? ""}
+          onChange={(e) => navigate(page, e.target.value ? Number(e.target.value) : null)}
+          className="mt-2 h-9 w-full border border-line-strong bg-surface px-2 text-[13px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+        >
+          <option value="">{`Choose a ${role}…`}</option>
+          {role === "competitor" &&
+            Object.entries(
+              (dir.data?.competitors ?? []).reduce<Record<string, Directory["competitors"]>>((g, c) => {
+                (g[c.team_name] ??= []).push(c);
+                return g;
+              }, {}),
+            ).map(([team, members]) => (
+              <optgroup key={team} label={team}>
+                {members.map((c) => (
+                  <option key={c.account_id} value={c.account_id}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          {role === "judge"
+            ? dir.data?.judges.map((j) => (
+                <option key={j.account_id} value={j.account_id}>
+                  {j.name} · {j.affiliation}
+                </option>
+              ))
+            : role === "sponsor" &&
+              dir.data?.sponsors.map((s) => (
+                <option key={s.sponsor_id} value={s.sponsor_id}>
+                  {s.company_name} · {s.tier_name}
+                </option>
+              ))}
+        </select>
+      )}
+    </div>
+  );
+}
 
 function useApiStatus() {
   const [ok, setOk] = useState<boolean | null>(null);
@@ -55,8 +140,10 @@ function useApiStatus() {
   return ok;
 }
 
-function Sidebar({ page, open, onClose }: { page: Page; open: boolean; onClose: () => void }) {
+function Sidebar({ page, id, open, onClose }: { page: Page; id: number | null; open: boolean; onClose: () => void }) {
   const apiOk = useApiStatus();
+  const role = roleOf(page);
+  const nav = role === "organizer" ? NAV : [ROLE_NAV[role]];
   return (
     <>
       {open && <div className="fixed inset-0 z-30 bg-ink/30 lg:hidden" onClick={onClose} />}
@@ -67,22 +154,16 @@ function Sidebar({ page, open, onClose }: { page: Page; open: boolean; onClose: 
       >
         <div className="flex h-14 items-center gap-2.5 border-b border-line px-4">
           <Logo />
-          <div className="leading-tight">
-            <div className="text-[15px] font-semibold text-ink">Hack Western</div>
-            <div className="text-2xs text-ink-faint">Judging console</div>
+          <div className="min-w-0 leading-tight">
+            <div className="text-[13px] font-semibold text-ink">Western International</div>
+            <div className="text-[13px] font-semibold text-ink">Case Competition</div>
           </div>
         </div>
 
-        <button type="button" className="mx-3 mt-3 flex items-center justify-between border border-line px-3 py-2 text-left hover:bg-sunken">
-          <div>
-            <div className="text-2xs font-semibold uppercase tracking-[0.06em] text-ink-faint">Event</div>
-            <div className="text-[13px] font-medium text-ink">Hack Western 2026</div>
-          </div>
-          <ChevronDown className="size-4 text-ink-faint" />
-        </button>
+        <RoleSwitcher page={page} id={id} />
 
         <nav className="mt-3 flex-1 overflow-y-auto pb-4">
-          {NAV.map((g, gi) => (
+          {nav.map((g, gi) => (
             <div key={gi} className="mt-2">
               {g.group && <div className="px-5 pb-1 pt-3 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">{g.group}</div>}
               {g.items.map(({ page: p, label, icon: Icon }) => {
@@ -90,7 +171,7 @@ function Sidebar({ page, open, onClose }: { page: Page; open: boolean; onClose: 
                 return (
                   <a
                     key={p}
-                    href={`#/${p}`}
+                    href={role === "organizer" ? `#/${p}` : `#/${p}${id ? `/${id}` : ""}`}
                     onClick={onClose}
                     aria-current={active ? "page" : undefined}
                     className={`relative flex items-center gap-3 px-5 py-2 text-[13.5px] no-underline transition-colors ${
@@ -199,27 +280,28 @@ function SearchItem({ kind, label, onClick }: { kind: string; label: string; onC
   );
 }
 
-export function Layout({ page, children }: { page: Page; children: ReactNode }) {
+export function Layout({ page, id, children }: { page: Page; id: number | null; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const meta = LABELS[page];
+  const role = roleOf(page);
   return (
     <div className="min-h-screen bg-canvas">
-      <Sidebar page={page} open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <Sidebar page={page} id={id} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-line bg-surface px-4 lg:px-8">
           <button type="button" aria-label="Open menu" onClick={() => setMenuOpen(true)} className="flex size-9 items-center justify-center text-ink-muted hover:bg-sunken lg:hidden">
             <Menu className="size-5" />
           </button>
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-[13px] text-ink-muted md:flex">
-            <span>Hack Western 2026</span>
+            <span>Western International Case Competition 2026</span>
             <ChevronRight className="size-3.5 text-ink-faint" />
             <span className="truncate font-medium text-ink">{meta.label}</span>
             <span className="ml-2 hidden truncate font-mono text-2xs text-ink-faint xl:inline">{meta.table}</span>
           </nav>
           <div className="ml-auto flex flex-1 items-center justify-end gap-3">
-            <GlobalSearch />
-            <span className="flex size-8 shrink-0 items-center justify-center bg-ink text-2xs font-semibold text-white" title="Organizer">
-              OR
+            {role === "organizer" && <GlobalSearch />}
+            <span className="flex size-8 shrink-0 items-center justify-center bg-action text-2xs font-semibold text-white" title={`Viewing as ${role}`}>
+              {{ organizer: "OR", judge: "JU", sponsor: "SP", competitor: "CO" }[role]}
             </span>
           </div>
         </header>

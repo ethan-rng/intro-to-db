@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "western-international-case-competition",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "WiccApp",
+      // Built from the repo-root Dockerfile (frontend + API + embedded MySQL).
+      "image": "../Dockerfile",
+      "image_build_context": "..",
+      // 4 GiB / 1/2 vCPU: room for MySQL + Node. "basic" (1 GiB) also works but boots slower.
+      "instance_type": "standard-1",
+      // One instance so every visitor sees the same database.
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "APP", "class_name": "WiccApp" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WiccApp"] }]
+}

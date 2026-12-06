@@ -49,9 +49,9 @@ export function Presentations({ id }: { id: number | null }) {
             columns={[
               { key: "presentation_id", label: "ID", width: "60px", render: (r) => <span className="font-mono text-xs text-ink-faint">{r.presentation_id}</span> },
               { key: "team_name", label: "Team", render: (r) => <span className="font-medium">{r.team_name}</span> },
-              { key: "round_name", label: "Round", render: (r) => <Badge tone={r.round_number > 1 ? "orange" : "neutral"}>{r.round_name}</Badge> },
+              { key: "round_name", label: "Round", render: (r) => <Badge tone={r.round_number > 1 ? "brand" : "neutral"}>{r.round_name}</Badge> },
               { key: "room", label: "Room", render: (r) => <span className="text-ink-muted">{r.room}</span> },
-              { key: "scored", label: "Scores", render: (r) => <Meter value={r.scored} max={r.judges} tone={r.scored === r.judges ? "green" : "blue"} /> },
+              { key: "scored", label: "Scores", render: (r) => <Meter value={r.scored} max={r.judges} tone={r.scored === r.judges ? "green" : "accent"} /> },
               { key: "avg_score", label: "Avg", align: "right", render: (r) => num(r.avg_score, 1) },
               { key: "penalty_pts", label: "Penalty", align: "right", render: (r) => (r.penalty_pts ? <span className="text-bad">−{r.penalty_pts}</span> : "—") },
               { key: "net_score", label: "Net", align: "right", render: (r) => <span className="font-semibold">{num(r.net_score, 1)}</span> },

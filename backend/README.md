@@ -43,6 +43,10 @@ All timestamps are stored in UTC. The connection pool (`src/db/index.ts`) sets e
 | GET | `/api/organizers` | Departments, organizers, hourly shift coverage, shifts |
 | GET | `/api/reports` | Runs `queries/*.sql` and returns each query's SQL and rows |
 | GET | `/api/search?q=` | Teams, people (with role) and sponsors matching the search |
+| GET | `/api/portal/directory` | Judges, sponsors and competitors for the "View as" picker |
+| GET | `/api/portal/judges/:id` | Judge view: that judge's assignments, with the other judges' average per presentation |
+| GET | `/api/portal/sponsors/:id` | Sponsor view: tier and next tier, their judges, prizes, and teams their judges rated highest |
+| GET | `/api/portal/competitors/:id` | Competitor view (read-only): team, rank per round (RANK() window) with round average/top, nearby teams, score histogram, anonymous feedback and panel, organizers on shift in their room, prizes won and open, sponsor booths, school, schedule |
 
 ## Scripts
 
@@ -81,7 +85,7 @@ The three questions below are ones event leadership would actually ask. Each ans
 
 ### Q1. Which teams should advance from the preliminary round?
 
-The judging committee needs a fair, defensible shortlist of preliminary-round teams to invite to the final. Ranking teams by their raw judge scores is not enough, because organizers hand out penalties (running over time, committing code after the deadline and so on) that are supposed to count against a team. Leadership wants to see each team's average judge score next to its total penalty points, and to rank teams by the result, so the top of the list can be announced as finalists.
+The judging committee needs a fair, defensible shortlist of preliminary-round teams to invite to the final. Ranking teams by their raw judge scores is not enough, because organizers hand out penalties (running over time, submitting the deck after the deadline and so on) that are supposed to count against a team. Leadership wants to see each team's average judge score next to its total penalty points, and to rank teams by the result, so the top of the list can be announced as finalists.
 
 ```sql
 SELECT t.team_name,
@@ -104,18 +108,18 @@ LIMIT 10;
 
 | team_name | avg_score | scores_in | penalty_pts | net_score |
 | --- | --- | --- | --- | --- |
-| Curious Compilers | 99.3 | 3 | 0 | 99.3 |
-| Infinite Joins | 96.3 | 4 | 0 | 96.3 |
-| Fuzzy Kernels | 96.3 | 4 | 0 | 96.3 |
-| Quantum Pandas | 94.0 | 3 | 0 | 94.0 |
-| Stellar Heaps | 93.5 | 4 | 0 | 93.5 |
-| Turbo Tigers | 93.0 | 4 | 0 | 93.0 |
-| Lazy Builders | 92.5 | 4 | 0 | 92.5 |
-| Infinite Kernels | 92.3 | 4 | 0 | 92.3 |
-| Crimson Rockets | 92.3 | 3 | 0 | 92.3 |
-| Byte Nodes | 92.0 | 4 | 0 | 92.0 |
+| Agile Assets | 99.3 | 3 | 0 | 99.3 |
+| Blue-Chip Hedgehogs | 96.3 | 4 | 0 | 96.3 |
+| Burn Rate Bandits | 96.0 | 3 | 0 | 96.0 |
+| Quarterly Moguls | 94.5 | 4 | 0 | 94.5 |
+| The Overtime Billers | 94.5 | 4 | 0 | 94.5 |
+| Porter's Five Forces | 94.3 | 4 | 0 | 94.3 |
+| Angel Margins | 94.3 | 4 | 0 | 94.3 |
+| Venture Magnates | 93.8 | 4 | 0 | 93.8 |
+| The Low-Hanging Fruit | 93.3 | 4 | 0 | 93.3 |
+| Offshore Execs | 93.0 | 4 | 0 | 93.0 |
 
-The query starts from each preliminary presentation and joins in the team name, the round (filtered to round 1) and every judge's score for that presentation. Penalties are added up per presentation in a subquery *before* the join. Joining the raw `penalty` table directly would repeat each penalty once per judge and inflate the deduction. The `LEFT JOIN` and `COALESCE` keep teams with no penalties and give them 0. None of the top ten teams were penalized: there were 52 penalties in round 1 (265 points in total), and every penalized team fell out of the top ten. So following the rules matters in practice. The `scores_in` column shows that three teams (Curious Compilers, Quantum Pandas and Crimson Rockets) have only three of their four judge scores in. Before publishing the finalist list, the committee should chase the missing scores, since one low score could change their ranking.
+The query starts from each preliminary presentation and joins in the team name, the round (filtered to round 1) and every judge's score for that presentation. Penalties are added up per presentation in a subquery *before* the join. Joining the raw `penalty` table directly would repeat each penalty once per judge and inflate the deduction. The `LEFT JOIN` and `COALESCE` keep teams with no penalties and give them 0. None of the top ten teams were penalized: there were 46 penalties in round 1 (244 points in total), and every penalized team fell out of the top ten. So following the rules matters in practice. The `scores_in` column shows that two teams (Agile Assets, currently first, and Burn Rate Bandits) have only three of their four judge scores in. Before publishing the finalist list, the committee should chase the missing scores, since one low score could change their ranking.
 
 ### Q2. Are our sponsorship tiers delivering what we promised, and what do sponsors get back?
 
@@ -141,15 +145,15 @@ ORDER BY st.min_amount DESC;
 
 | tier_name | sponsors | total_contributed | judge_seats_promised | judges_supplied | prize_cash | pct_back_as_prizes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Platinum | 7 | 340000.00 | 28 | 11 | 12250.00 | 3.6 |
-| Gold | 11 | 198000.00 | 22 | 29 | 24625.00 | 12.4 |
-| Silver | 11 | 109000.00 | 11 | 22 | 22875.00 | 21.0 |
-| Bronze | 20 | 68250.00 | 0 | 38 | 61375.00 | 89.9 |
-| Community | 11 | 37500.00 | 0 | 24 | 27125.00 | 72.3 |
+| Platinum | 10 | 502500.00 | 40 | 19 | 12750.00 | 2.5 |
+| Gold | 13 | 251000.00 | 26 | 31 | 37625.00 | 15.0 |
+| Silver | 6 | 49500.00 | 6 | 13 | 11000.00 | 22.2 |
+| Bronze | 18 | 54750.00 | 0 | 32 | 46250.00 | 84.5 |
+| Community | 13 | 46000.00 | 0 | 29 | 44375.00 | 96.5 |
 
 Each sponsor is joined to its tier, and judges and prize money are each pre-counted per sponsor in their own subquery. Joining `judge` and `prize` directly would multiply the rows: a sponsor with 3 judges and 2 prizes would be counted 6 times. The results are grouped by tier and ordered from most to least expensive. Two findings stand out:
-- **Platinum is under-delivering on judges.** It raised the most money ($340K) but supplied only 11 of the 28 judge seats it was promised. The director should follow up with those sponsors, or stop counting on those seats when planning the judging schedule.
-- **Bronze and Community sponsors are mostly paying for their own prizes.** They return 72–90% of what they contribute as prize cash and supply judges without any obligation to. These cheap tiers bring in little net money but a lot of volunteer judging time, which argues for a minimum net contribution or an official judge-seat benefit in the lower tiers.
+- **Platinum is under-delivering on judges.** It raised the most money ($502.5K) but supplied only 19 of the 40 judge seats it was promised. The director should follow up with those sponsors, or stop counting on those seats when planning the judging schedule.
+- **Bronze and Community sponsors are mostly paying for their own prizes.** They return 85–97% of what they contribute as prize cash and supply judges without any obligation to. These cheap tiers bring in little net money but a lot of volunteer judging time, which argues for a minimum net contribution or an official judge-seat benefit in the lower tiers.
 
 ### Q3. Which judges are scoring out of line with their panels?
 
@@ -181,16 +185,16 @@ LIMIT 10;
 
 | judge | affiliation | assigned | pending | avg_given | vs_panel |
 | --- | --- | --- | --- | --- | --- |
-| Ethan Smith | Copper Insurance | 5 | 0 | 78.2 | 6.3 |
-| Yusuf Yilmaz | Union Insurance | 9 | 0 | 75.3 | 4.9 |
-| Hassan Young | Independent | 5 | 0 | 74.0 | -4.8 |
-| Ava Shah | Independent | 6 | 0 | 60.7 | -4.8 |
-| Leah Diaz | Orchid Media | 6 | 1 | 65.8 | -4.2 |
-| Chloe Murphy | Nimbus Robotics | 8 | 0 | 70.5 | -4.0 |
-| Lucas Shah | Independent | 8 | 1 | 68.6 | -3.9 |
-| Aiden Lee | Granite Robotics | 7 | 0 | 72.6 | -3.8 |
-| Amara Hughes | Juniper Telecom | 5 | 0 | 75.8 | -3.7 |
-| Eli Schmidt | Meridian Media | 10 | 0 | 68.3 | -3.6 |
+| Yusuf Yilmaz | Summit Mutual | 6 | 1 | 68.8 | -4.6 |
+| Diego Roy | Independent | 6 | 0 | 75.7 | 4.1 |
+| Ben Khan | Union Asset Management | 10 | 0 | 81.0 | 4.0 |
+| Aaliyah Williams | Desjardins de Jardin | 8 | 0 | 72.3 | -3.6 |
+| Dina Ibrahim | Granite Bank | 5 | 0 | 63.6 | -3.5 |
+| Leo Dubois | Independent | 12 | 0 | 75.6 | 3.4 |
+| Ava Shah | Independent | 7 | 0 | 69.9 | -3.4 |
+| Jae Fraser | Bank of Mom & Dad | 7 | 0 | 85.1 | 3.2 |
+| Daniel Lam | Compound Interest Coffee | 10 | 0 | 69.7 | -3.2 |
+| Wei Zhang | Independent | 5 | 0 | 77.8 | 2.8 |
 
 The CTE (`WITH`) first works out the panel average for every presentation. Each judge's individual scores are then compared with that average. This is fairer than looking at a judge's raw average (`avg_given`), because a judge who happened to draw weak teams isn't harsh, just unlucky. Here's how the query works:
 - `vs_panel` is the judge's average gap from their panels. Positive means the judge scores high (lenient), negative means low (harsh).
@@ -200,6 +204,6 @@ The CTE (`WITH`) first works out the panel average for every presentation. Each 
 - `HAVING` drops judges with too few submitted scores to say anything about.
 
 What the results show:
-- **Two judges are lenient, and both work for sponsors:** Ethan Smith (+6.3, Copper Insurance) and Yusuf Yilmaz (+4.9, Union Insurance). Those are the cases where the coordinator should review conflict of interest.
-- **Ava Shah is harsh, not unlucky.** Her raw average of 60.7 looks very low, but she is only 4.8 points below her panels, so she's harsh but not far out of line.
-- **Leah Diaz and Lucas Shah each still owe one score,** and need a reminder before results are finalized.
+- **The most out-of-line judge is harsh, and still owes a score:** Yusuf Yilmaz (Summit Mutual) scores 4.6 points below his panels and has one assignment pending. He needs both a calibration talk and a reminder before results are finalized.
+- **The lenient judges are a mix of independent and sponsor judges:** Diego Roy (+4.1, Independent), Ben Khan (+4.0, Union Asset Management), Leo Dubois (+3.4, Independent) and Jae Fraser (+3.2, Bank of Mom & Dad). The two sponsor judges are where the coordinator should review conflict of interest.
+- **Dina Ibrahim is harsh, not unlucky.** Her raw average of 63.6 looks very low, but she is only 3.5 points below her panels, so she's harsh but not far out of line.

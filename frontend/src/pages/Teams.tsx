@@ -35,7 +35,7 @@ export function Teams({ id }: { id: number | null }) {
               {
                 key: "furthest_round",
                 label: "Furthest round",
-                render: (r) => (r.furthest_round ? <Badge tone={r.furthest_round > 1 ? "orange" : "neutral"}>{r.furthest_round > 1 ? "Finalist" : "Preliminary"}</Badge> : "—"),
+                render: (r) => (r.furthest_round ? <Badge tone={r.furthest_round > 1 ? "brand" : "neutral"}>{r.furthest_round > 1 ? "Finalist" : "Preliminary"}</Badge> : "—"),
               },
               { key: "avg_score", label: "Avg score", align: "right", render: (r) => num(r.avg_score, 1) },
               {
@@ -70,10 +70,11 @@ function TeamDrawer({ id }: { id: number | null }) {
       {!show && !error && <Loading />}
       {show && (
         <>
-          <Card title="Competitors" subtitle="competitor ⋈ user_account ⋈ school" flush>
+          <Card title="Competitors" subtitle="competitor ⋈ user_account ⋈ school · click a competitor for their view" flush>
             <DataTable
               rows={data.members}
               rowKey={(m) => m.account_id}
+              onRowClick={(m) => navigate("competitor-view", m.account_id)}
               columns={[
                 { key: "name", label: "Name", render: (m) => <span className="font-medium">{m.name}</span> },
                 { key: "email", label: "Email", render: (m) => <span className="text-ink-muted">{m.email}</span> },
@@ -89,7 +90,7 @@ function TeamDrawer({ id }: { id: number | null }) {
               rowKey={(p) => p.presentation_id}
               onRowClick={(p) => navigate("presentations", p.presentation_id)}
               columns={[
-                { key: "round_name", label: "Round", render: (p) => <Badge tone={p.round_number > 1 ? "orange" : "neutral"}>{p.round_name}</Badge> },
+                { key: "round_name", label: "Round", render: (p) => <Badge tone={p.round_number > 1 ? "brand" : "neutral"}>{p.round_name}</Badge> },
                 { key: "room", label: "Room" },
                 { key: "scored", label: "Scores", render: (p) => <Meter value={p.scored} max={p.judges} /> },
                 { key: "avg_score", label: "Avg", align: "right", render: (p) => num(p.avg_score, 1) },

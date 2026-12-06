@@ -230,3 +230,97 @@ export interface SearchResults {
   people: { account_id: number; name: string; role: "competitor" | "judge" | "organizer" | null; team_id: number | null }[];
   sponsors: { sponsor_id: number; company_name: string }[];
 }
+
+// Role views ------------------------------------------------------------------
+
+export interface Directory {
+  judges: { account_id: number; name: string; affiliation: string; pending: number }[];
+  sponsors: { sponsor_id: number; company_name: string; tier_name: string }[];
+  competitors: { account_id: number; name: string; team_name: string }[];
+}
+
+export interface JudgePortal {
+  judge: { account_id: number; name: string; first_name: string; email: string; job_title: string | null; affiliation: string; tier_name: string | null };
+  assignments: {
+    assignment_id: number;
+    presentation_id: number;
+    team_id: number;
+    team_name: string;
+    round_name: string;
+    round_number: number;
+    start_time: string;
+    end_time: string;
+    room: string;
+    score: number | null;
+    comment: string | null;
+    submitted_at: string | null;
+    /** Average of the *other* judges on the same presentation. */
+    panel_avg: number | null;
+    panel_size: number;
+    members: number;
+    schools: string | null;
+  }[];
+}
+
+export interface SponsorPortal {
+  sponsor: {
+    sponsor_id: number;
+    company_name: string;
+    contact_email: string | null;
+    amount: number;
+    signed_date: string | null;
+    tier_id: number;
+    tier_name: string;
+    min_amount: number;
+    booth_included: number;
+    judge_seats: number;
+    amount_rank: number;
+    sponsor_count: number;
+  };
+  nextTier: { tier_name: string; min_amount: number; judge_seats: number; booth_included: number } | null;
+  judges: { account_id: number; name: string; email: string; job_title: string | null; assigned: number; scored: number; avg_given: number | null }[];
+  prizes: { prize_id: number; prize_name: string; placement: number | null; cash_value: number | null; team_id: number | null; team_name: string | null; schools: string | null }[];
+  teams: { team_id: number; team_name: string; scores: number; avg_score: number; members: number; schools: string | null }[];
+}
+
+export type RankedPresentation = PresentationRow & {
+  round_rank: number;
+  round_teams: number;
+  round_avg: number | null;
+  round_top: number | null;
+  start_time: string;
+  end_time: string;
+  advanced: number;
+  /** Teams in the next round; null when this is the last round. */
+  next_round_teams: number | null;
+};
+
+export interface CompetitorPortal {
+  me: {
+    account_id: number;
+    name: string;
+    first_name: string;
+    email: string;
+    username: string;
+    program: string | null;
+    year_of_study: number | null;
+    school_id: number;
+    school: string;
+    city: string | null;
+    team_id: number;
+    team_name: string;
+  };
+  teammates: { account_id: number; name: string; email: string; school: string; program: string | null; year_of_study: number | null }[];
+  presentations: RankedPresentation[];
+  neighbours: { round_id: number; team_id: number; team_name: string; round_rank: number; net_score: number | null }[];
+  distribution: { round_id: number; bucket: number; n: number }[];
+  feedback: { assignment_id: number; presentation_id: number; round_name: string; round_number: number; score: number; comment: string | null; submitted_at: string | null }[];
+  panel: { assignment_id: number; presentation_id: number; job_title: string | null; affiliation: string; submitted: number }[];
+  staff: { presentation_id: number; name: string; email: string; shift_role: string | null; department_name: string; start_time: string; end_time: string }[];
+  penalties: { penalty_id: number; presentation_id: number; reason: string; points_deducted: number; round_name: string }[];
+  prizes: { prize_id: number; prize_name: string; placement: number | null; cash_value: number | null; company_name: string }[];
+  openPrizes: { prize_id: number; prize_name: string; placement: number | null; cash_value: number | null; company_name: string }[];
+  booths: { sponsor_id: number; company_name: string; tier_name: string; met_team: number }[];
+  school: { team_id: number; team_name: string; from_school: number; furthest_round: number | null; prizes: number }[];
+  schedule: { round_id: number; round_name: string; round_number: number; start_time: string; end_time: string; presentations: number; your_room: string | null }[];
+}
