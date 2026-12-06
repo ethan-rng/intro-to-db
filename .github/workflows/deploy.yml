@@ -1,19 +1,33 @@
-# Deploys the whole app (frontend + API + MySQL in one container) to Cloudflare
-# Containers on every push to main.
+# Deploys to Cloudflare Workers (free plan) on every push to main:
+#   1. applies Drizzle migrations to the external MySQL
+#   2. makes sure a Hyperdrive config points at that MySQL
+#   3. builds the frontend and runs `wrangler deploy`
 #
-# Needs in GitHub -> Settings -> Secrets and variables -> Actions:
-#   secret   CLOUDFLARE_API_TOKEN   (Cloudflare "Edit Cloudflare Workers" token template)
-#   variable CLOUDFLARE_ACCOUNT_ID
+# GitHub -> Settings -> Secrets and variables -> Actions:
+#   secret   CLOUDFLARE_API_TOKEN   Workers Scripts:Edit, Workers Routes:Edit (zone), Hyperdrive:Edit
+#   secret   DATABASE_URL           mysql://user:password@host:port/dbname (the hosted MySQL)
+#   variable CLOUDFLARE_ACCOUNT_ID  personal account (3422ac77...)
 name: Deploy to Cloudflare
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      seed:
+        description: "Wipe and re-seed the database (deletes all data!)"
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-cloudflare
   cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  HYPERDRIVE_NAME: wicc-mysql
 
 jobs:
   deploy:
@@ -21,28 +35,53 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check Cloudflare credentials
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Check secrets
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Add a CLOUDFLARE_API_TOKEN repository secret (Settings > Secrets and variables > Actions)."
-            exit 1
-          fi
+          missing=0
+          for v in CLOUDFLARE_API_TOKEN DATABASE_URL CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!v}" ]; then echo "::error::Missing $v (Settings > Secrets and variables > Actions)."; missing=1; fi
+          done
+          exit $missing
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: cloudflare/package-lock.json
 
-      - name: Install Wrangler
-        working-directory: cloudflare
-        run: npm ci
+      - name: Install dependencies
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm ci --prefix cloudflare
 
-      - name: Build image and deploy
+      - name: Migrate database
+        working-directory: backend
+        run: npx drizzle-kit migrate
+
+      - name: Seed database
+        if: ${{ inputs.seed }}
+        working-directory: backend
+        run: npx tsx scripts/seed.ts
+
+      - name: Build frontend
+        run: npm run build --prefix frontend
+
+      - name: Ensure Hyperdrive config
         working-directory: cloudflare
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/hyperdrive/configs"
+          find_id() { curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -r --arg n "$HYPERDRIVE_NAME" '.result[] | select(.name==$n) | .id' | head -1; }
+          id=$(find_id)
+          if [ -z "$id" ]; then
+            echo "Creating Hyperdrive config $HYPERDRIVE_NAME"
+            npx wrangler hyperdrive create "$HYPERDRIVE_NAME" --connection-string="$DATABASE_URL" >/dev/null
+            id=$(find_id)
+          else
+            echo "Updating Hyperdrive config $HYPERDRIVE_NAME ($id)"
+            npx wrangler hyperdrive update "$id" --connection-string="$DATABASE_URL" >/dev/null
+          fi
+          [ -n "$id" ] || { echo "::error::Could not find or create Hyperdrive config"; exit 1; }
+          sed -i "s/00000000000000000000000000000000/$id/" wrangler.jsonc
+
+      - name: Deploy Worker
+        working-directory: cloudflare
         run: npx wrangler deploy
