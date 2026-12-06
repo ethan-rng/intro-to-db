@@ -41,6 +41,48 @@ npm run dev          # API on :3001 + website on http://localhost:5173, in one t
 
 The Vite dev server forwards `/api/*` to the API on port 3001.
 
+## Deployment (Cloudflare Workers)
+
+MySQL always runs on a separate hosted service. The app never runs its own database.
+
+- **Frontend:** built by Vite and served as Worker static assets.
+- **API:** `backend/src/api.ts` runs inside the Worker (`cloudflare/src/index.ts`) and reaches MySQL through Cloudflare Hyperdrive.
+- **Free plan:** no containers, so no Workers Paid plan needed.
+
+`.github/workflows/deploy.yml` runs on every push to `main`: it applies migrations to the hosted MySQL, creates/updates the `wicc-mysql` Hyperdrive config, builds the frontend and runs `wrangler deploy` (custom domain `ivey-db.ethan-rng-project.me`). Run it by hand from the Actions tab with **seed** ticked to wipe and re-seed the database.
+
+It needs, under Settings → Secrets and variables → Actions:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | secret | Token with Workers Scripts: Edit, Hyperdrive: Edit (account) and Workers Routes: Edit (zone `ethan-rng-project.me`) |
+| `DATABASE_URL` | secret | `mysql://user:password@host:port/dbname` for the hosted MySQL |
+| `CLOUDFLARE_ACCOUNT_ID` | variable | The personal Cloudflare account |
+
+Run the Worker locally against any MySQL that has a password:
+
+```bash
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="mysql://user:pass@127.0.0.1:3306/final_project" npm run dev:worker
+```
+
+There's also a `Dockerfile` (frontend + API, no database) for running it anywhere else: `npm run docker:build && npm run docker:run`.
+
+## ERD
+
+`.github/workflows/erd.yml` runs `npm run db:erd` on every push to `main` and commits `backend/schemas/erd-barker.{svg,png,md}` if they changed.
+
+## Case file
+
+`.github/workflows/case-sync.yml` keeps `frontend/public/assets/case.pdf` up to date. It runs every day until **December 25, 2026**, on every push to `main`, and on demand from the Actions tab (manual runs ignore the end date). Each run downloads the case from the `CASE_URL` repository variable and compares its **text and page count** with the committed file (exports embed a fresh timestamp, so bytes alone would always differ). It commits only if the content changed, and that commit triggers the Cloudflare deploy. The logic lives in `.github/scripts/case-sync.sh`.
+
+`CASE_URL` can be a Google Docs, Slides or Sheets link, a Google Drive file link, or a direct link to a PDF. Google links must be shared as **Anyone with the link: Viewer**.
+
+```bash
+gh variable set CASE_URL --body "https://docs.google.com/document/d/<id>/edit"
+```
+
+Changes that don't touch the text (for example, swapping an image) aren't detected; run the workflow by hand after those.
+
 ## The console
 
 The root page (`#/`) is a sign-in screen: choose a role (organizer, judge, sponsor or competitor), then click a person to sign in as them. There are no passwords. It also shows the live row count and has buttons for the managerial questions, the ERD and the case document (`frontend/public/assets/case.pdf`, currently a placeholder; replace the file to update it). The console has a full-height sidebar, a breadcrumb top bar (each page shows the tables it reads from), and global search (press `/`) across teams, people and sponsors. Its pages map onto the schema:

@@ -21,14 +21,13 @@ import { initials } from "./pages/SignIn";
 
 type ConsolePage = Exclude<Page, "signin">;
 
-/** The one logo: a green tile with a white podium. */
+/** The logo: a green tile with a stepped podium and the winner's star. Same artwork as public/favicon.svg. */
 export function Logo({ className = "size-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <rect width="32" height="32" fill="#15803D" />
-      <rect x="6" y="15" width="6" height="11" fill="#fff" />
-      <rect x="13" y="8" width="6" height="18" fill="#fff" />
-      <rect x="20" y="19" width="6" height="7" fill="#fff" />
+      <path d="M4.5 26.5V18.5H11.5V12.5H20.5V20.5H27.5V26.5Z" fill="#fff" />
+      <path d="M16 2.9 17.25 6.25 20.6 7.5 17.25 8.75 16 12.1 14.75 8.75 11.4 7.5 14.75 6.25Z" fill="#BBF7D0" />
     </svg>
   );
 }
