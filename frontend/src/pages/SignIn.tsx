@@ -3,7 +3,7 @@ import { ArrowRight, Award, BarChart3, CalendarClock, ChevronRight, Database, Ex
 import erdUrl from "../../../backend/schemas/erd-barker.svg?url";
 import { useApi, type Directory, type Overview, type Report, type RowCounts } from "../api";
 import { ReportCard } from "./Reports";
-import { Logo } from "../Layout";
+import { Logo, Seal } from "../Layout";
 import { signIn, type Role } from "../router";
 import { date, Drawer, ErrorBox, Loading, num } from "../ui";
 
@@ -69,6 +69,7 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
       <main className="mx-auto grid w-full max-w-[1180px] flex-1 gap-8 px-4 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:px-8 lg:py-16">
         {/* Event panel */}
         <section className="lg:pt-4">
+          <Seal className="mb-6 size-24 lg:size-28" />
           <div className="text-2xs font-semibold uppercase tracking-[0.08em] text-action">
             {firstRound ? `${date(firstRound.start_time)} · ${firstRound.round_name} round` : "2026 competition"}
           </div>
