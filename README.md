@@ -51,6 +51,8 @@ npx wrangler secret put DATABASE_URL      # optional: use an external MySQL
 
 The Worker (`cloudflare/src/index.ts`) sends every request to one container instance, which sleeps after 2 hours idle.
 
+`.github/workflows/deploy.yml` runs `wrangler deploy` on every push to `main`. It needs a `CLOUDFLARE_API_TOKEN` repository secret (Cloudflare's "Edit Cloudflare Workers" token template) and a `CLOUDFLARE_ACCOUNT_ID` repository variable.
+
 ## ERD
 
 `.github/workflows/erd.yml` runs `npm run db:erd` on every push to `main` and commits `backend/schemas/erd-barker.{svg,png,md}` if they changed.
