@@ -69,10 +69,7 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
       <main className="mx-auto grid w-full max-w-[1180px] flex-1 gap-8 px-4 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:px-8 lg:py-16">
         {/* Event panel */}
         <section className="lg:pt-4">
-          <div className="mb-8 flex items-center gap-4">
-            <Logo className="size-16" />
-            <BrandName size="lg" />
-          </div>
+          <Logo className="mb-8 size-16" />
           <div className="text-2xs font-semibold uppercase tracking-[0.08em] text-action">
             {firstRound ? `${date(firstRound.start_time)} · ${firstRound.round_name} round` : "2026 competition"}
           </div>

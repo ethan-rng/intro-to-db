@@ -38,10 +38,9 @@ export function Logo({ className = "size-8" }: { className?: string }) {
 }
 
 /** The event name in small-caps serif, set beside the mark. */
-export function BrandName({ size = "sm" }: { size?: "sm" | "lg" }) {
-  const scale = size === "lg" ? "text-[15px] tracking-[0.12em]" : "text-[10.5px] tracking-[0.08em]";
+export function BrandName() {
   return (
-    <span className={`block whitespace-nowrap font-serif font-semibold uppercase leading-[1.35] text-ink ${scale}`}>
+    <span className="block whitespace-nowrap font-serif text-[10.5px] font-semibold uppercase leading-[1.35] tracking-[0.08em] text-ink">
       <span className="block">Western International</span>
       <span className="block">Case Competition</span>
     </span>
