@@ -288,7 +288,22 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   );
 }
 
-export function Drawer({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
+export function Drawer({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  wide = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  /** 1200px instead of 760px, for diagrams and wide tables. */
+  wide?: boolean;
+}) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -299,7 +314,7 @@ export function Drawer({ open, onClose, title, subtitle, children }: { open: boo
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-ink/25" onClick={onClose} />
-      <aside className="slide-in relative flex h-full w-full max-w-[760px] flex-col border-l border-line bg-canvas shadow-[-12px_0_32px_rgba(29,33,37,0.12)]">
+      <aside className={`slide-in relative flex h-full w-full ${wide ? "max-w-[1200px]" : "max-w-[760px]"} flex-col border-l border-line bg-canvas shadow-[-12px_0_32px_rgba(29,33,37,0.12)]`}>
         <header className="flex items-start justify-between gap-4 border-b border-line bg-surface px-6 py-4">
           <div>
             <h2 className="m-0 text-lg font-semibold text-ink">{title}</h2>

@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   GraduationCap,
   Database,
+  LogOut,
   Gavel,
   LayoutDashboard,
   Menu,
@@ -15,7 +16,10 @@ import {
   Users,
 } from "lucide-react";
 import { api, useApi, type Directory, type SearchResults } from "./api";
-import { navigate, recalledId, roleOf, type Page, type Role } from "./router";
+import { navigate, roleOf, signedInOrganizer, signOut, type Page, type Role } from "./router";
+import { initials } from "./pages/SignIn";
+
+type ConsolePage = Exclude<Page, "signin">;
 
 /** The one logo: a green tile with a white podium. */
 export function Logo({ className = "size-8" }: { className?: string }) {
@@ -51,80 +55,54 @@ const ROLE_NAV: Record<Exclude<Role, "organizer">, (typeof NAV)[number]> = {
 };
 const LABELS = Object.fromEntries(
   [...NAV, ...Object.values(ROLE_NAV)].flatMap((g) => g.items.map((i) => [i.page, i])),
-) as Record<Page, (typeof NAV)[number]["items"][number]>;
+) as Record<ConsolePage, (typeof NAV)[number]["items"][number]>;
 
-const ROLES: { role: Role; label: string }[] = [
-  { role: "organizer", label: "Organizer" },
-  { role: "judge", label: "Judge" },
-  { role: "sponsor", label: "Sponsor" },
-  { role: "competitor", label: "Competitor" },
-];
-function switchRole(role: Role) {
-  if (role === "organizer") return navigate("overview");
-  const page = role === "judge" ? "judge-view" : role === "sponsor" ? "sponsor-view" : "competitor-view";
-  navigate(page, recalledId(page));
+const ROLE_LABEL: Record<Role, string> = { organizer: "Organizer", judge: "Judge", sponsor: "Sponsor", competitor: "Competitor" };
+
+/** Who is signed in: judge/sponsor/competitor ids come from the URL, the organizer from localStorage. */
+function useIdentity(page: ConsolePage, id: number | null) {
+  const role = roleOf(page);
+  const dir = useApi<Directory>("/portal/directory");
+  const d = dir.data;
+  let name: string | null = null;
+  let sub = ROLE_LABEL[role];
+  if (d) {
+    if (role === "organizer") {
+      const o = d.organizers.find((x) => x.account_id === signedInOrganizer());
+      if (o) [name, sub] = [o.name, `Organizer · ${o.department}`];
+    } else if (role === "judge") {
+      const j = d.judges.find((x) => x.account_id === id);
+      if (j) [name, sub] = [j.name, `Judge · ${j.affiliation}`];
+    } else if (role === "sponsor") {
+      const x = d.sponsors.find((s) => s.sponsor_id === id);
+      if (x) [name, sub] = [x.company_name, `${x.tier_name} sponsor`];
+    } else {
+      const c = d.competitors.find((x) => x.account_id === id);
+      if (c) [name, sub] = [c.name, `Competitor · ${c.team_name}`];
+    }
+  }
+  return { role, name, sub };
 }
 
-/** "View as" switcher plus, for judges and sponsors, which account is signed in. */
-function RoleSwitcher({ page, id }: { page: Page; id: number | null }) {
-  const role = roleOf(page);
-  const dir = useApi<Directory>(role === "organizer" ? null : "/portal/directory");
+/** The signed-in person, with a way back to the sign-in page. */
+function SignedInAs({ page, id }: { page: ConsolePage; id: number | null }) {
+  const { name, sub } = useIdentity(page, id);
   return (
-    <div className="mx-3 mt-3">
-      <div className="mb-1.5 text-2xs font-semibold uppercase tracking-[0.06em] text-ink-faint">View as</div>
-      <div className="grid grid-cols-2 gap-px border border-line-strong bg-line-strong" role="tablist">
-        {ROLES.map((r) => (
-          <button
-            key={r.role}
-            type="button"
-            role="tab"
-            aria-selected={r.role === role}
-            onClick={() => r.role !== role && switchRole(r.role)}
-            className={`h-8 text-[12.5px] font-medium transition-colors ${
-              r.role === role ? "bg-action text-white" : "bg-surface text-ink-muted hover:bg-sunken hover:text-ink"
-            }`}
-          >
-            {r.label}
-          </button>
-        ))}
+    <div className="mx-3 mt-3 border border-line">
+      <div className="flex items-center gap-2.5 px-3 py-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center bg-action text-2xs font-semibold text-white">{name ? initials(name) : "··"}</span>
+        <div className="min-w-0 leading-tight">
+          <div className="truncate text-[13px] font-semibold text-ink">{name ?? "Loading…"}</div>
+          <div className="truncate text-[11.5px] text-ink-faint">{sub}</div>
+        </div>
       </div>
-      {role !== "organizer" && (
-        <select
-          aria-label={`Signed in as ${role}`}
-          value={id ?? ""}
-          onChange={(e) => navigate(page, e.target.value ? Number(e.target.value) : null)}
-          className="mt-2 h-9 w-full border border-line-strong bg-surface px-2 text-[13px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
-        >
-          <option value="">{`Choose a ${role}…`}</option>
-          {role === "competitor" &&
-            Object.entries(
-              (dir.data?.competitors ?? []).reduce<Record<string, Directory["competitors"]>>((g, c) => {
-                (g[c.team_name] ??= []).push(c);
-                return g;
-              }, {}),
-            ).map(([team, members]) => (
-              <optgroup key={team} label={team}>
-                {members.map((c) => (
-                  <option key={c.account_id} value={c.account_id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          {role === "judge"
-            ? dir.data?.judges.map((j) => (
-                <option key={j.account_id} value={j.account_id}>
-                  {j.name} · {j.affiliation}
-                </option>
-              ))
-            : role === "sponsor" &&
-              dir.data?.sponsors.map((s) => (
-                <option key={s.sponsor_id} value={s.sponsor_id}>
-                  {s.company_name} · {s.tier_name}
-                </option>
-              ))}
-        </select>
-      )}
+      <button
+        type="button"
+        onClick={signOut}
+        className="flex w-full items-center gap-2 border-t border-line px-3 py-2 text-[12.5px] font-medium text-ink-muted transition-colors hover:bg-sunken hover:text-ink"
+      >
+        <LogOut className="size-3.5" /> Switch account
+      </button>
     </div>
   );
 }
@@ -140,7 +118,7 @@ function useApiStatus() {
   return ok;
 }
 
-function Sidebar({ page, id, open, onClose }: { page: Page; id: number | null; open: boolean; onClose: () => void }) {
+function Sidebar({ page, id, open, onClose }: { page: ConsolePage; id: number | null; open: boolean; onClose: () => void }) {
   const apiOk = useApiStatus();
   const role = roleOf(page);
   const nav = role === "organizer" ? NAV : [ROLE_NAV[role]];
@@ -160,7 +138,7 @@ function Sidebar({ page, id, open, onClose }: { page: Page; id: number | null; o
           </div>
         </div>
 
-        <RoleSwitcher page={page} id={id} />
+        <SignedInAs page={page} id={id} />
 
         <nav className="mt-3 flex-1 overflow-y-auto pb-4">
           {nav.map((g, gi) => (
@@ -280,10 +258,10 @@ function SearchItem({ kind, label, onClick }: { kind: string; label: string; onC
   );
 }
 
-export function Layout({ page, id, children }: { page: Page; id: number | null; children: ReactNode }) {
+export function Layout({ page, id, children }: { page: ConsolePage; id: number | null; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const meta = LABELS[page];
-  const role = roleOf(page);
+  const { role, name } = useIdentity(page, id);
   return (
     <div className="min-h-screen bg-canvas">
       <Sidebar page={page} id={id} open={menuOpen} onClose={() => setMenuOpen(false)} />
@@ -300,8 +278,8 @@ export function Layout({ page, id, children }: { page: Page; id: number | null; 
           </nav>
           <div className="ml-auto flex flex-1 items-center justify-end gap-3">
             {role === "organizer" && <GlobalSearch />}
-            <span className="flex size-8 shrink-0 items-center justify-center bg-action text-2xs font-semibold text-white" title={`Viewing as ${role}`}>
-              {{ organizer: "OR", judge: "JU", sponsor: "SP", competitor: "CO" }[role]}
+            <span className="flex size-8 shrink-0 items-center justify-center bg-action text-2xs font-semibold text-white" title={name ? `Signed in as ${name} (${ROLE_LABEL[role]})` : ROLE_LABEL[role]}>
+              {name ? initials(name) : "··"}
             </span>
           </div>
         </header>

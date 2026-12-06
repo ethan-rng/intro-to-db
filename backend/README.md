@@ -42,8 +42,9 @@ All timestamps are stored in UTC. The connection pool (`src/db/index.ts`) sets e
 | GET | `/api/sponsors` | Tiers, sponsors, prizes |
 | GET | `/api/organizers` | Departments, organizers, hourly shift coverage, shifts |
 | GET | `/api/reports` | Runs `queries/*.sql` and returns each query's SQL and rows |
+| GET | `/api/rows` | Exact row count of every table, and the total (shown on the sign-in page) |
 | GET | `/api/search?q=` | Teams, people (with role) and sponsors matching the search |
-| GET | `/api/portal/directory` | Judges, sponsors and competitors for the "View as" picker |
+| GET | `/api/portal/directory` | Organizers, judges, sponsors and competitors for the sign-in page |
 | GET | `/api/portal/judges/:id` | Judge view: that judge's assignments, with the other judges' average per presentation |
 | GET | `/api/portal/sponsors/:id` | Sponsor view: tier and next tier, their judges, prizes, and teams their judges rated highest |
 | GET | `/api/portal/competitors/:id` | Competitor view (read-only): team, rank per round (RANK() window) with round average/top, nearby teams, score histogram, anonymous feedback and panel, organizers on shift in their room, prizes won and open, sponsor booths, school, schedule |

@@ -57,7 +57,7 @@ function serveStatic(pathname: string, res: ServerResponse): boolean {
   if (!file.startsWith(STATIC_DIR) || !existsSync(file) || statSync(file).isDirectory()) {
     file = join(STATIC_DIR, "index.html"); // hash router: everything else is the app shell
   }
-  const hashed = file.includes("/assets/");
+  const hashed = /\/assets\/.+-[A-Za-z0-9_-]{8}\.(js|css|svg)$/.test(file); // Vite's content-hashed bundles
   res.writeHead(200, {
     "Content-Type": MIME[extname(file)] ?? "application/octet-stream",
     "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",

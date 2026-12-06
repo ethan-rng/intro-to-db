@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Code2 } from "lucide-react";
 import { useApi, type Report } from "../api";
+import { SqlBlock } from "../sql";
 import { Button, Card, DataTable, ErrorBox, Loading, PageHeader } from "../ui";
 
 export function Reports() {
@@ -23,7 +24,7 @@ export function Reports() {
   );
 }
 
-function ReportCard({ report }: { report: Report }) {
+export function ReportCard({ report }: { report: Report }) {
   const [showSql, setShowSql] = useState(false);
   const cols = Object.keys(report.rows[0] ?? {});
   return (
@@ -37,7 +38,7 @@ function ReportCard({ report }: { report: Report }) {
       }
       flush
     >
-      {showSql && <pre className="m-0 overflow-auto border-b border-line-soft bg-[#1D2125] p-4 font-mono text-xs leading-relaxed text-[#E6E8EB]">{report.sql}</pre>}
+      {showSql && <SqlBlock sql={report.sql} className="border-b border-line-soft" />}
       <DataTable
         rows={report.rows}
         rowKey={(_, i) => i}
