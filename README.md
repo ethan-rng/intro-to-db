@@ -73,11 +73,15 @@ There's also a `Dockerfile` (frontend + API, no database) for running it anywher
 
 ## Case file
 
-`.github/workflows/case-sync.yml` keeps `frontend/public/assets/case.pdf` up to date. It runs every day until **December 25, 2026**, on every push to `main`, and on demand from the Actions tab (manual runs ignore the end date). Each run downloads the PDF at the `CASE_URL` repository variable, compares it byte for byte with the committed file, and commits only if it changed. That commit triggers the Cloudflare deploy. Set it up with:
+`.github/workflows/case-sync.yml` keeps `frontend/public/assets/case.pdf` up to date. It runs every day until **December 25, 2026**, on every push to `main`, and on demand from the Actions tab (manual runs ignore the end date). Each run downloads the case from the `CASE_URL` repository variable and compares its **text and page count** with the committed file (exports embed a fresh timestamp, so bytes alone would always differ). It commits only if the content changed, and that commit triggers the Cloudflare deploy. The logic lives in `.github/scripts/case-sync.sh`.
+
+`CASE_URL` can be a Google Docs, Slides or Sheets link, a Google Drive file link, or a direct link to a PDF. Google links must be shared as **Anyone with the link: Viewer**.
 
 ```bash
-gh variable set CASE_URL --body "https://…/case.pdf"   # must be a direct download link to a PDF
+gh variable set CASE_URL --body "https://docs.google.com/document/d/<id>/edit"
 ```
+
+Changes that don't touch the text (for example, swapping an image) aren't detected; run the workflow by hand after those.
 
 ## The console
 

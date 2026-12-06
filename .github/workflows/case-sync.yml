@@ -1,12 +1,14 @@
 # Keeps frontend/public/assets/case.pdf in sync with the published case.
 #
 # Runs every day until SYNC_UNTIL, and on every push to main. It downloads the
-# file at the CASE_URL repository variable, compares it byte for byte with the
-# committed copy, and commits only if it changed. That commit (pushed with the
-# PAT secret) triggers the Cloudflare deploy, so the site serves the new case.
+# file at the CASE_URL repository variable (a PDF link, or a Google Docs/Drive
+# link shared "Anyone with the link"), compares its text and page count with
+# the committed copy, and commits only if the content changed. That commit
+# (pushed with the PAT secret) triggers the Cloudflare deploy, so the site
+# serves the new case.
 #
 # Settings -> Secrets and variables -> Actions:
-#   variable CASE_URL   direct download link to the case PDF
+#   variable CASE_URL   Google Docs/Drive share link, or a direct link to a PDF
 #   secret   PAT        token with Contents: Read and write on this repo
 name: Sync case file
 
@@ -50,24 +52,20 @@ jobs:
           ref: main
           token: ${{ secrets.PAT }}
 
-      - name: Download the case
+      - name: Install PDF tools
         if: steps.gate.outputs.run == 'true'
-        run: |
-          curl -fsSL --retry 3 --max-filesize 52428800 -o "$RUNNER_TEMP/case.pdf" "$CASE_URL"
-          # Refuse anything that isn't a PDF (e.g. a sign-in or "file not found" HTML page).
-          if [ "$(head -c 5 "$RUNNER_TEMP/case.pdf")" != "%PDF-" ]; then
-            echo "::error::CASE_URL did not return a PDF. Use a direct download link."
-            exit 1
-          fi
-          echo "Downloaded $(wc -c < "$RUNNER_TEMP/case.pdf") bytes"
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
 
-      - name: Compare and commit if changed
+      - name: Download and compare
         if: steps.gate.outputs.run == 'true'
+        id: compare
         run: |
-          if cmp -s "$RUNNER_TEMP/case.pdf" "$CASE_FILE"; then
-            echo "Case unchanged; nothing to commit."
-            exit 0
-          fi
+          result=$(.github/scripts/case-sync.sh "$CASE_URL" "$CASE_FILE" "$RUNNER_TEMP/case.pdf" | tee /dev/stderr | tail -1)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the new case
+        if: steps.compare.outputs.result == 'changed'
+        run: |
           cp "$RUNNER_TEMP/case.pdf" "$CASE_FILE"
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
@@ -76,3 +74,7 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
           echo "::notice::Case file updated."
+
+      - name: No change
+        if: steps.compare.outputs.result == 'unchanged'
+        run: echo "Case content unchanged; nothing to commit."
