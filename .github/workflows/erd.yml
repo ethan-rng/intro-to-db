@@ -1,0 +1,50 @@
+# Regenerates the Barker ERD from backend/src/db/schema.ts on every push to main
+# and commits the result if it changed.
+name: Generate ERD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: erd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  erd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Personal access token (repo secret PAT) so the bot can push the ERD commit to main.
+          token: ${{ secrets.PAT }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install rsvg-convert (for the PNG)
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin fonts-dejavu-core
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Draw ERD
+        working-directory: backend
+        run: npm run db:erd
+
+      - name: Commit ERD if it changed
+        run: |
+          git add backend/schemas/erd-barker.svg backend/schemas/erd-barker.png backend/schemas/erd-barker.md
+          if git diff --cached --quiet; then
+            echo "ERD unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Regenerate ERD [skip ci]"
+          git push

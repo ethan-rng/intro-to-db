@@ -40,7 +40,7 @@ export function ScoreEntry({ assignmentId, onSaved }: { assignmentId: number; on
 }
 
 export function ScoreCell({ score }: { score: number | null }) {
-  if (score === null) return <Badge tone="amber">Pending</Badge>;
+  if (score === null) return <Badge tone="pending">Pending</Badge>;
   return <span className="font-semibold tabular">{score}</span>;
 }
 

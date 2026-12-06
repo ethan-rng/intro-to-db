@@ -5,8 +5,8 @@ const at = (time: string) => new Date(`2026-03-14T${time}Z`);
 // Assignment 12 is still pending (no score yet).
 export const judgeAssignmentSeed: (typeof judgeAssignment.$inferInsert)[] = [
   { assignmentId: 1, judgeId: 12, presentationId: 1, score: 84, comment: "Clear problem framing.", submittedAt: at("09:40:00") },
-  { assignmentId: 2, judgeId: 13, presentationId: 1, score: 79, comment: "Demo was a bit rushed.", submittedAt: at("09:42:00") },
-  { assignmentId: 3, judgeId: 12, presentationId: 2, score: 91, comment: "Excellent schema design.", submittedAt: at("10:20:00") },
+  { assignmentId: 2, judgeId: 13, presentationId: 1, score: 79, comment: "Recommendations were a bit rushed.", submittedAt: at("09:42:00") },
+  { assignmentId: 3, judgeId: 12, presentationId: 2, score: 91, comment: "Excellent financial model.", submittedAt: at("10:20:00") },
   { assignmentId: 4, judgeId: 13, presentationId: 2, score: 88, comment: null, submittedAt: at("10:21:00") },
   { assignmentId: 5, judgeId: 14, presentationId: 3, score: 76, comment: "Good idea, weak validation.", submittedAt: at("09:55:00") },
   { assignmentId: 6, judgeId: 15, presentationId: 3, score: 81, comment: null, submittedAt: at("09:57:00") },

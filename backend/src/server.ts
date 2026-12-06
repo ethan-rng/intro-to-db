@@ -6,12 +6,15 @@
  * src/db/schema.ts, so the queries double as documentation of the data model.
  * Built on node:http (no framework) to keep dependencies at zero.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import mysql from "mysql2/promise";
 import { env } from "./env";
 
 const PORT = Number(process.env.API_PORT ?? 3001);
+// In the Docker image the built frontend lives here and is served from "/".
+const STATIC_DIR = process.env.STATIC_DIR;
 
 const pool = mysql.createPool({
   uri: env.DATABASE_URL,
@@ -318,6 +321,302 @@ route("GET", "/api/sponsors", async () => {
   return { tiers, sponsors, prizes };
 });
 
+// Role views ------------------------------------------------------------------
+// The judge and sponsor views show the same database from one account's side.
+
+route("GET", "/api/portal/directory", async () => {
+  const judges = await q(`
+    SELECT j.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name,
+           COALESCE(s.company_name, 'Independent') AS affiliation,
+           COUNT(ja.assignment_id) - COUNT(ja.score) AS pending
+    FROM judge j
+    JOIN user_account u           ON u.account_id = j.account_id
+    LEFT JOIN sponsor s           ON s.sponsor_id = j.sponsor_id
+    LEFT JOIN judge_assignment ja ON ja.judge_id = j.account_id
+    GROUP BY j.account_id, u.first_name, u.last_name, s.company_name
+    ORDER BY pending DESC, u.last_name, u.first_name`);
+  const sponsors = await q(`
+    SELECT s.sponsor_id, s.company_name, st.tier_name
+    FROM sponsor s JOIN sponsor_tier st ON st.tier_id = s.tier_id
+    ORDER BY s.amount DESC, s.company_name`);
+  const competitors = await q(`
+    SELECT c.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, t.team_name
+    FROM competitor c
+    JOIN user_account u ON u.account_id = c.account_id
+    JOIN team t         ON t.team_id = c.team_id
+    ORDER BY t.team_name, u.last_name, u.first_name`);
+  return { judges, sponsors, competitors };
+});
+
+route("GET", "/api/portal/competitors/:id", async ({ params }) => {
+  // Read-only: everything here is derived from the existing tables with SELECTs.
+  const id = intParam(params[0], "id");
+  const me = await one(
+    `SELECT u.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.first_name, u.email, u.username,
+            c.program, c.year_of_study, s.school_id, s.name AS school, s.city, t.team_id, t.team_name
+     FROM competitor c
+     JOIN user_account u ON u.account_id = c.account_id
+     JOIN school s       ON s.school_id = c.school_id
+     JOIN team t         ON t.team_id = c.team_id
+     WHERE c.account_id = ?`,
+    [id],
+  );
+  if (!me) throw new HttpError(404, "Competitor not found");
+  const teamId = me.team_id;
+
+  const teammates = await q(
+    `SELECT u.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.email, s.name AS school, c.program, c.year_of_study
+     FROM competitor c
+     JOIN user_account u ON u.account_id = c.account_id
+     JOIN school s       ON s.school_id = c.school_id
+     WHERE c.team_id = ? ORDER BY c.account_id = ? DESC, u.last_name`,
+    [teamId, id],
+  );
+
+  // Every presentation ranked within its round, with round-wide context columns.
+  const RANKED = `
+    WITH x AS (${PRESENTATION_ROWS} ${PRESENTATION_GROUP}),
+    ranked AS (
+      SELECT x.*,
+             RANK()   OVER w AS round_rank,
+             COUNT(*) OVER (PARTITION BY x.round_id) AS round_teams,
+             ROUND(AVG(x.net_score) OVER (PARTITION BY x.round_id), 1) AS round_avg,
+             MAX(x.net_score) OVER (PARTITION BY x.round_id) AS round_top
+      FROM x
+      WINDOW w AS (PARTITION BY x.round_id ORDER BY x.net_score IS NULL, x.net_score DESC)
+    )`;
+
+  const presentations = await q(
+    `${RANKED}
+     SELECT ranked.*, r.start_time, r.end_time,
+            -- Did this team present in the next round?
+            EXISTS (SELECT 1 FROM presentation p2 JOIN round r2 ON r2.round_id = p2.round_id
+                     WHERE p2.team_id = ranked.team_id AND r2.round_number = ranked.round_number + 1) AS advanced,
+            -- How many teams presented in the next round (NULL when this is the last round).
+            (SELECT COUNT(*) FROM presentation p3 JOIN round r3 ON r3.round_id = p3.round_id
+              WHERE r3.round_number = ranked.round_number + 1 HAVING COUNT(*) > 0) AS next_round_teams
+     FROM ranked
+     JOIN round r ON r.round_id = ranked.round_id
+     WHERE ranked.team_id = ?
+     ORDER BY ranked.round_number`,
+    [teamId],
+  );
+
+  // The teams ranked just above and below this team in each of its rounds.
+  const neighbours = await q(
+    `${RANKED}
+     SELECT rk.round_id, rk.team_id, rk.team_name, rk.round_rank, rk.net_score
+     FROM ranked rk
+     JOIN ranked mine ON mine.round_id = rk.round_id AND mine.team_id = ?
+     WHERE rk.round_rank + 2 >= mine.round_rank AND rk.round_rank <= mine.round_rank + 2 -- ranks are unsigned: avoid subtracting them
+     ORDER BY rk.round_id, rk.round_rank, rk.team_name`,
+    [teamId],
+  );
+
+  // Net-score histogram (buckets of 5) for each round this team presented in.
+  const distribution = await q(
+    `WITH x AS (${PRESENTATION_ROWS} ${PRESENTATION_GROUP})
+     SELECT x.round_id, FLOOR(x.net_score / 5) * 5 AS bucket, COUNT(*) AS n
+     FROM x
+     WHERE x.net_score IS NOT NULL
+       AND x.round_id IN (SELECT round_id FROM presentation WHERE team_id = ?)
+     GROUP BY x.round_id, bucket
+     ORDER BY x.round_id, bucket`,
+    [teamId],
+  );
+
+  // Individual scores and comments, without judge names.
+  const feedback = await q(
+    `SELECT ja.assignment_id, ja.presentation_id, r.round_name, r.round_number, ja.score, ja.comment, ja.submitted_at
+     FROM judge_assignment ja
+     JOIN presentation p ON p.presentation_id = ja.presentation_id
+     JOIN round r        ON r.round_id = p.round_id
+     WHERE p.team_id = ? AND ja.score IS NOT NULL
+     ORDER BY r.round_number, ja.submitted_at`,
+    [teamId],
+  );
+
+  // Who is on each panel (title and affiliation only) and whether they've submitted.
+  const panel = await q(
+    `SELECT ja.assignment_id, ja.presentation_id, j.job_title,
+            COALESCE(s.company_name, 'Independent') AS affiliation, ja.score IS NOT NULL AS submitted
+     FROM judge_assignment ja
+     JOIN presentation p ON p.presentation_id = ja.presentation_id
+     JOIN judge j        ON j.account_id = ja.judge_id
+     LEFT JOIN sponsor s ON s.sponsor_id = j.sponsor_id
+     WHERE p.team_id = ?
+     ORDER BY ja.presentation_id, affiliation`,
+    [teamId],
+  );
+
+  // Organizers on shift in the team's room while the team's round is running.
+  const staff = await q(
+    `SELECT DISTINCT p.presentation_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.email,
+            sh.shift_role, d.department_name, sh.start_time, sh.end_time
+     FROM presentation p
+     JOIN round r        ON r.round_id = p.round_id
+     JOIN shift sh       ON sh.room_id = p.room_id AND sh.start_time < r.end_time AND sh.end_time > r.start_time
+     JOIN organizer o    ON o.account_id = sh.organizer_id
+     JOIN user_account u ON u.account_id = o.account_id
+     JOIN department d   ON d.department_id = o.department_id
+     WHERE p.team_id = ?
+     ORDER BY p.presentation_id, sh.start_time`,
+    [teamId],
+  );
+
+  const penalties = await q(
+    `SELECT pe.penalty_id, pe.presentation_id, pe.reason, pe.points_deducted, r.round_name
+     FROM penalty pe
+     JOIN presentation p ON p.presentation_id = pe.presentation_id
+     JOIN round r        ON r.round_id = p.round_id
+     WHERE p.team_id = ? ORDER BY r.round_number`,
+    [teamId],
+  );
+
+  const prizes = await q(
+    `SELECT pz.prize_id, pz.prize_name, pz.placement, pz.cash_value, s.company_name
+     FROM prize pz JOIN sponsor s ON s.sponsor_id = pz.sponsor_id
+     WHERE pz.winning_team_id = ? ORDER BY pz.cash_value DESC`,
+    [teamId],
+  );
+
+  const openPrizes = await q(
+    `SELECT pz.prize_id, pz.prize_name, pz.placement, pz.cash_value, s.company_name
+     FROM prize pz JOIN sponsor s ON s.sponsor_id = pz.sponsor_id
+     WHERE pz.winning_team_id IS NULL ORDER BY pz.cash_value DESC`,
+  );
+
+  // Sponsors with a booth; flags the ones whose judges have seen this team.
+  const booths = await q(
+    `SELECT s.sponsor_id, s.company_name, st.tier_name,
+            EXISTS (SELECT 1 FROM judge j
+                      JOIN judge_assignment ja ON ja.judge_id = j.account_id
+                      JOIN presentation p      ON p.presentation_id = ja.presentation_id
+                     WHERE j.sponsor_id = s.sponsor_id AND p.team_id = ?) AS met_team
+     FROM sponsor s JOIN sponsor_tier st ON st.tier_id = s.tier_id
+     WHERE st.booth_included = 1
+     ORDER BY met_team DESC, s.amount DESC`,
+    [teamId],
+  );
+
+  // Other teams with competitors from the same school.
+  const school = await q(
+    `SELECT t.team_id, t.team_name,
+            COUNT(*) AS from_school,
+            (SELECT MAX(r.round_number) FROM presentation p JOIN round r ON r.round_id = p.round_id WHERE p.team_id = t.team_id) AS furthest_round,
+            (SELECT COUNT(*) FROM prize pz WHERE pz.winning_team_id = t.team_id) AS prizes
+     FROM competitor c JOIN team t ON t.team_id = c.team_id
+     WHERE c.school_id = ?
+     GROUP BY t.team_id, t.team_name
+     ORDER BY t.team_id = ? DESC, furthest_round DESC, prizes DESC, t.team_name`,
+    [me.school_id, teamId],
+  );
+
+  const schedule = await q(
+    `SELECT r.round_id, r.round_name, r.round_number, r.start_time, r.end_time,
+            (SELECT COUNT(*) FROM presentation p WHERE p.round_id = r.round_id) AS presentations,
+            (SELECT CONCAT(rm.building, ' ', rm.room_number) FROM presentation p JOIN room rm ON rm.room_id = p.room_id
+              WHERE p.round_id = r.round_id AND p.team_id = ?) AS your_room
+     FROM round r ORDER BY r.round_number`,
+    [teamId],
+  );
+
+  return { me, teammates, presentations, neighbours, distribution, feedback, panel, staff, penalties, prizes, openPrizes, booths, school, schedule };
+});
+
+route("GET", "/api/portal/judges/:id", async ({ params }) => {
+  const id = intParam(params[0], "id");
+  const judge = await one(
+    `SELECT j.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.first_name, u.email, j.job_title,
+            COALESCE(s.company_name, 'Independent') AS affiliation, st.tier_name
+     FROM judge j
+     JOIN user_account u       ON u.account_id = j.account_id
+     LEFT JOIN sponsor s       ON s.sponsor_id = j.sponsor_id
+     LEFT JOIN sponsor_tier st ON st.tier_id = s.tier_id
+     WHERE j.account_id = ?`,
+    [id],
+  );
+  if (!judge) throw new HttpError(404, "Judge not found");
+  // panel_avg = the other judges' average on the same presentation (excludes this judge).
+  const assignments = await q(
+    `SELECT ja.assignment_id, ja.presentation_id, t.team_id, t.team_name,
+            r.round_name, r.round_number, r.start_time, r.end_time,
+            CONCAT(rm.building, ' ', rm.room_number) AS room,
+            ja.score, ja.comment, ja.submitted_at,
+            (SELECT ROUND(AVG(o.score), 1) FROM judge_assignment o
+              WHERE o.presentation_id = ja.presentation_id AND o.judge_id <> ja.judge_id AND o.score IS NOT NULL) AS panel_avg,
+            (SELECT COUNT(*) FROM judge_assignment o WHERE o.presentation_id = ja.presentation_id) AS panel_size,
+            (SELECT COUNT(*) FROM competitor c WHERE c.team_id = t.team_id) AS members,
+            (SELECT GROUP_CONCAT(DISTINCT sc.name ORDER BY sc.name SEPARATOR ', ')
+               FROM competitor c JOIN school sc ON sc.school_id = c.school_id WHERE c.team_id = t.team_id) AS schools
+     FROM judge_assignment ja
+     JOIN presentation p ON p.presentation_id = ja.presentation_id
+     JOIN team t         ON t.team_id = p.team_id
+     JOIN round r        ON r.round_id = p.round_id
+     JOIN room rm        ON rm.room_id = p.room_id
+     WHERE ja.judge_id = ?
+     ORDER BY ja.score IS NOT NULL, r.round_number, r.start_time, t.team_name`,
+    [id],
+  );
+  return { judge, assignments };
+});
+
+route("GET", "/api/portal/sponsors/:id", async ({ params }) => {
+  const id = intParam(params[0], "id");
+  const sponsor = await one(
+    `SELECT s.sponsor_id, s.company_name, s.contact_email, s.amount, s.signed_date,
+            st.tier_id, st.tier_name, st.min_amount, st.booth_included, st.judge_seats,
+            (SELECT COUNT(*) + 1 FROM sponsor s2 WHERE s2.amount > s.amount) AS amount_rank,
+            (SELECT COUNT(*) FROM sponsor) AS sponsor_count
+     FROM sponsor s JOIN sponsor_tier st ON st.tier_id = s.tier_id
+     WHERE s.sponsor_id = ?`,
+    [id],
+  );
+  if (!sponsor) throw new HttpError(404, "Sponsor not found");
+  const nextTier = await one(
+    `SELECT tier_name, min_amount, judge_seats, booth_included FROM sponsor_tier
+     WHERE min_amount > ? ORDER BY min_amount LIMIT 1`,
+    [sponsor.min_amount],
+  );
+  const judges = await q(
+    `SELECT j.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.email, j.job_title,
+            COUNT(ja.assignment_id) AS assigned, COUNT(ja.score) AS scored, ROUND(AVG(ja.score), 1) AS avg_given
+     FROM judge j
+     JOIN user_account u           ON u.account_id = j.account_id
+     LEFT JOIN judge_assignment ja ON ja.judge_id = j.account_id
+     WHERE j.sponsor_id = ?
+     GROUP BY j.account_id, u.first_name, u.last_name, u.email, j.job_title
+     ORDER BY u.last_name`,
+    [id],
+  );
+  const prizes = await q(
+    `SELECT pz.prize_id, pz.prize_name, pz.placement, pz.cash_value, t.team_id, t.team_name,
+            (SELECT GROUP_CONCAT(DISTINCT sc.name ORDER BY sc.name SEPARATOR ', ')
+               FROM competitor c JOIN school sc ON sc.school_id = c.school_id WHERE c.team_id = t.team_id) AS schools
+     FROM prize pz LEFT JOIN team t ON t.team_id = pz.winning_team_id
+     WHERE pz.sponsor_id = ?
+     ORDER BY pz.placement IS NULL, pz.placement, pz.cash_value DESC`,
+    [id],
+  );
+  // Teams this sponsor's judges saw, ranked by the scores those judges gave.
+  const teams = await q(
+    `SELECT t.team_id, t.team_name, COUNT(ja.score) AS scores, ROUND(AVG(ja.score), 1) AS avg_score,
+            (SELECT COUNT(*) FROM competitor c WHERE c.team_id = t.team_id) AS members,
+            (SELECT GROUP_CONCAT(DISTINCT sc.name ORDER BY sc.name SEPARATOR ', ')
+               FROM competitor c JOIN school sc ON sc.school_id = c.school_id WHERE c.team_id = t.team_id) AS schools
+     FROM judge_assignment ja
+     JOIN judge j        ON j.account_id = ja.judge_id
+     JOIN presentation p ON p.presentation_id = ja.presentation_id
+     JOIN team t         ON t.team_id = p.team_id
+     WHERE j.sponsor_id = ? AND ja.score IS NOT NULL
+     GROUP BY t.team_id, t.team_name
+     ORDER BY avg_score DESC, scores DESC
+     LIMIT 12`,
+    [id],
+  );
+  return { sponsor, nextTier, judges, prizes, teams };
+});
+
 route("GET", "/api/organizers", async () => {
   const departments = await q(`
     SELECT d.department_id, d.department_name, d.description, COUNT(o.account_id) AS organizers
@@ -403,6 +702,34 @@ async function readBody(req: IncomingMessage): Promise<Row> {
   }
 }
 
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".json": "application/json",
+  ".woff2": "font/woff2",
+};
+
+/** Serves the built frontend (STATIC_DIR) for non-API GET requests. Returns false if not handled. */
+function serveStatic(pathname: string, res: ServerResponse): boolean {
+  if (!STATIC_DIR) return false;
+  const rel = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
+  let file = join(STATIC_DIR, rel);
+  if (!file.startsWith(STATIC_DIR) || !existsSync(file) || statSync(file).isDirectory()) {
+    file = join(STATIC_DIR, "index.html"); // hash router: everything else is the app shell
+  }
+  const hashed = file.includes("/assets/");
+  res.writeHead(200, {
+    "Content-Type": MIME[extname(file)] ?? "application/octet-stream",
+    "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+  });
+  res.end(readFileSync(file));
+  return true;
+}
+
 function send(res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
   res.end(JSON.stringify(data));
@@ -419,7 +746,10 @@ createServer(async (req, res) => {
   }
   const url = new URL(req.url ?? "/", "http://localhost");
   const match = routes.find((r) => r.method === req.method && r.pattern.test(url.pathname));
-  if (!match) return send(res, 404, { error: "Not found" });
+  if (!match) {
+    if (req.method === "GET" && !url.pathname.startsWith("/api/") && serveStatic(url.pathname, res)) return;
+    return send(res, 404, { error: "Not found" });
+  }
   try {
     const params = url.pathname.match(match.pattern)!.slice(1);
     send(res, 200, await match.handler({ params, query: url.searchParams, body: await readBody(req) }));
@@ -428,4 +758,4 @@ createServer(async (req, res) => {
     if (status === 500) console.error(err);
     send(res, status, { error: err instanceof Error ? err.message : String(err) });
   }
-}).listen(PORT, () => console.log(`API listening on http://localhost:${PORT}`));
+}).listen(PORT, "0.0.0.0", () => console.log(`API listening on http://localhost:${PORT}`));

@@ -11,7 +11,7 @@ export function Overview() {
 
   return (
     <>
-      <PageHeader title="Overview" description="Live from MySQL: registrations, judging progress, standings and sponsorship for Hack Western 2026." />
+      <PageHeader title="Overview" description="Live from MySQL: registrations, judging progress, standings and sponsorship for the Western International Case Competition 2026." />
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Competitors" value={num(c.competitors)} sub={`${num(c.schools)} schools`} />

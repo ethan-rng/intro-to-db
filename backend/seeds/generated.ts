@@ -87,80 +87,138 @@ const LAST = [
   "Young", "Zhang",
 ];
 const SCHOOLS: [string, string][] = [
-  ["Toronto Metropolitan University", "Toronto"], ["York University", "Toronto"],
-  ["Queen's University", "Kingston"], ["Western University", "London"], ["University of Ottawa", "Ottawa"],
-  ["Carleton University", "Ottawa"], ["University of Guelph", "Guelph"], ["Wilfrid Laurier University", "Waterloo"],
-  ["Brock University", "St. Catharines"], ["Ontario Tech University", "Oshawa"], ["Trent University", "Peterborough"],
-  ["Lakehead University", "Thunder Bay"], ["Laurentian University", "Sudbury"], ["University of Windsor", "Windsor"],
-  ["McGill University", "Montreal"], ["Concordia University", "Montreal"], ["Université de Montréal", "Montreal"],
-  ["University of British Columbia", "Vancouver"], ["Simon Fraser University", "Burnaby"],
-  ["University of Alberta", "Edmonton"], ["University of Calgary", "Calgary"], ["University of Manitoba", "Winnipeg"],
-  ["University of Saskatchewan", "Saskatoon"], ["Dalhousie University", "Halifax"],
-  ["Memorial University", "St. John's"], ["University of Victoria", "Victoria"], ["Seneca Polytechnic", "Toronto"],
-  ["Humber Polytechnic", "Toronto"], ["Sheridan College", "Oakville"], ["George Brown College", "Toronto"],
+  ["Toronto Metropolitan University", "Toronto"],
+  ["York University", "Toronto"],
+  ["Queen's University", "Kingston"],
+  ["Western University", "London"],
+  ["University of Ottawa", "Ottawa"],
+  ["Carleton University", "Ottawa"],
+  ["Wilfrid Laurier University", "Waterloo"],
+  ["Concordia University", "Montreal"],
+  ["McGill University", "Montreal"],
+  ["HEC Montréal", "Montreal"],
+  ["University of British Columbia", "Vancouver"],
+  ["Simon Fraser University", "Burnaby"],
+  ["University of Alberta", "Edmonton"],
+  ["University of Calgary", "Calgary"],
+  ["Dalhousie University", "Halifax"],
+  ["Copenhagen Business School", "Copenhagen"],
+  ["National University of Singapore", "Singapore"],
+  ["University of Auckland", "Auckland"],
+  ["Maastricht University", "Maastricht"],
+  ["Chulalongkorn University", "Bangkok"],
+  ["University of Hong Kong", "Hong Kong"],
+  ["Bocconi University", "Milan"],
+  ["University of Sydney", "Sydney"],
+  ["BI Norwegian Business School", "Oslo"],
+  ["Indian Institute of Management Ahmedabad", "Ahmedabad"],
+  ["University of Cape Town", "Cape Town"],
+  ["ESADE Business School", "Barcelona"],
 ];
 const PROGRAMS = [
-  "Computer Science", "Software Engineering", "Computer Engineering", "Data Science", "Statistics",
-  "Mathematics", "Electrical Engineering", "Commerce", "Information Systems", "Engineering Science",
-  "Cognitive Science", "Economics", "Physics", "Design",
+  "Commerce", "Finance", "Accounting", "Economics", "Business Administration (HBA)",
+  "Marketing", "Management", "Actuarial Science", "Statistics", "Mathematics",
+  "Supply Chain Management", "Entrepreneurship", "Political Science", "Engineering",
+];
+/** Team names: these puns are used first, then adjective + noun combinations. */
+const PUNS = [
+  "Return on Investment Bankers", "Hedge Fund Hedgehogs", "The Big Short Kings", "Wolves of Bay Street",
+  "Goldman Snacks", "Morgan Stanley Cup", "The Synergy Squad", "Pivot Table Pushers",
+  "Excel-erators", "Spreadsheet Savants", "EBITDA Explorers", "The Balance Sheet Bandits",
+  "Cash Cows", "Debt Collectors", "Capital Gains Gang", "Dividend Divas",
+  "Bear-ly Profitable", "Bull in a China Shop", "Accrual Intentions", "Net Present Valuers",
+  "The Discounted Cash Flows", "Margin Calls", "The Circuit Breakers", "Blue Ocean Strategists",
+  "The Low-Hanging Fruit", "Move the Needle", "Circle Back Crew", "Synergy & Chill",
+  "Bottom Line Busters", "The Due Diligents", "Quarterly Earnings Call", "Lean Six Sigmas",
+  "Porter's Five Forces", "SWOT Team", "The Value Proposition", "Boston Consulting Groupies",
+  "Big Four-tune Tellers", "Hostile Take-Overachievers", "Golden Parachuters", "IPO-tatoes",
+  "Compound Interest Club", "Bonds, James Bonds", "Mutual Fund Fun Club", "Stonks Only Go Up",
+  "Buy Low Sell High", "Diversify or Die", "Elevator Pitch Perfect", "Slide Deck Wizards",
+  "KPI Kings", "OKR Overachievers", "CAGR Free", "Rule of 72",
+  "The Arbitrageurs", "Market Makers", "Shark Tank Survivors", "Unicorn Hunters",
+  "Burn Rate Bandits", "Series A Team", "Pre-Revenue Legends", "The Runway Extenders",
+  "Chief Synergy Officers", "Assets & Liabilities", "Debits & Credits", "The Amortizers",
+  "Per My Last Email", "Let's Take This Offline", "Paradigm Shifters", "Thought Leaders",
+  "Ballpark Figures", "Back of the Napkin", "Hockey Stick Growth", "Profit & Glow",
+  "Loan Rangers", "Fund Managers of Fun", "The Overtime Billers", "Billable Hours",
+  "Scope Creepers", "Deliverable Dealers",
 ];
 const ADJ = [
-  "Agile", "Async", "Atomic", "Binary", "Blazing", "Byte", "Cached", "Clever", "Cloud", "Cosmic", "Crimson",
-  "Curious", "Daring", "Deep", "Digital", "Dynamic", "Electric", "Fuzzy", "Golden", "Hidden", "Infinite",
-  "Lambda", "Lazy", "Lucky", "Midnight", "Mighty", "Neon", "Nimble", "Pixel", "Quantum", "Quick", "Recursive",
-  "Rogue", "Silent", "Sparse", "Static", "Stellar", "Swift", "Turbo", "Vector",
+  "Bullish", "Bearish", "Leveraged", "Liquid", "Diversified", "Hedged", "Compounding", "Accrued",
+  "Audited", "Amortized", "Capitalized", "Vested", "Tax-Free", "Offshore", "Overvalued", "Undervalued",
+  "Blue-Chip", "Synergistic", "Disruptive", "Agile", "Scalable", "Lean", "Strategic", "Profitable",
+  "Solvent", "Bankable", "Premium", "Golden", "Venture", "Angel", "Quarterly", "Fiscal",
+  "Bottom-Line", "Big-Picture", "Recession-Proof", "Volatile", "Arbitrage", "Billable", "Fiduciary", "Inflation-Adjusted",
 ];
 const NOUN = [
-  "Algorithms", "Badgers", "Bits", "Bugs", "Builders", "Coders", "Comets", "Compilers", "Cursors", "Daemons",
-  "Debuggers", "Engineers", "Falcons", "Forks", "Hackers", "Heaps", "Joins", "Kernels", "Lemurs", "Loops",
-  "Monads", "Nodes", "Owls", "Packets", "Pandas", "Parsers", "Penguins", "Pipelines", "Queries", "Rockets",
-  "Schemas", "Sockets", "Squirrels", "Stacks", "Threads", "Tigers", "Tuples", "Vectors", "Wizards", "Wolves",
+  "Bulls", "Bears", "Brokers", "Bankers", "Consultants", "Analysts", "Auditors", "Actuaries",
+  "Accountants", "Underwriters", "Raiders", "Rainmakers", "Wolves", "Sharks", "Unicorns", "Titans",
+  "Tycoons", "Moguls", "Magnates", "Capitalists", "Hedgehogs", "Stakeholders", "Shareholders", "Partners",
+  "Associates", "Interns", "Execs", "Founders", "Disruptors", "Synergizers", "Spreadsheets", "Pivot Tables",
+  "Portfolios", "Dividends", "Assets", "Margins", "Ventures", "Holdings", "Ledgers", "Mergers",
 ];
 const DEPARTMENTS: [string, string][] = [
   ["Marketing", "Outreach, social media and promotional material."],
-  ["Hacker Experience", "Workshops, mentorship and participant support."],
+  ["Delegate Experience", "Delegate check-in, hotels, socials and team support."],
   ["Finance", "Budgeting, reimbursements and sponsor invoicing."],
-  ["Technology", "Website, registration system and event infrastructure."],
+  ["Case Writing", "Writing, vetting and distributing the case packages."],
   ["Food & Hospitality", "Catering, dietary needs and volunteer meals."],
-  ["Design", "Branding, signage and swag."],
+  ["Design", "Branding, signage and delegate swag."],
 ];
 const POSITIONS = ["Coordinator", "Volunteer", "Lead", "Associate", "Director", "Assistant"];
 const TIERS: { tierName: string; minAmount: number; boothIncluded: boolean; judgeSeats: number }[] = [
   { tierName: "Platinum", minAmount: 25000, boothIncluded: true, judgeSeats: 4 },
   { tierName: "Community", minAmount: 250, boothIncluded: false, judgeSeats: 0 },
 ];
+/** Sponsor names: these puns are used first, then bank-style combinations. */
+const SPONSOR_PUNS = [
+  "Royal Bank of Canadia", "Toronto-Dominion of Fun", "Scotia-ish Bank",
+  "Maple Leaf Ledger Co.", "Moose Jaw Mutual", "Bay Street Bagels & Bonds",
+  "Deloitte & Delight", "Ernst & Young Money", "KPMGee Whiz",
+  "BlackRock Paper Scissors", "Morgan Stanley Cupcakes", "J.P. Morgain Chase",
+  "Vanguard of the Galaxy", "Berkshire Hatha-yay", "Lehman Sisters",
+  "Accent-ure Consulting", "Boston Consulting Grove", "Bain & Gain Capital",
+  "Fidelity & Fries", "Wealthsimple-ish", "Sun Life's a Beach",
+  "Manulife Is Good", "CIBC (Canadians In Business Casual)", "Desjardins de Jardin",
+  "Bank of the Loonie Bin", "Interest Rate Ice Cream Co.", "Compound Interest Coffee",
+  "Liquidity Lemonade Stand", "Stocks & Socks Inc.", "The Hedge Fund (Gardening Services)",
+];
 const CO_A = [
-  "Aurora", "Beacon", "Cedar", "Copper", "Evergreen", "Granite", "Harbor", "Horizon", "Ironwood", "Juniper",
-  "Keystone", "Lumen", "Meridian", "Nimbus", "Orchid", "Pinnacle", "Quarry", "Redwood", "Summit", "Tidal",
-  "Union", "Vantage", "Willow", "Zenith",
+  "Loonie", "Toonie", "Maple", "Beaver", "Moose", "Northern", "Royal", "Dominion",
+  "Laurentian", "Muskoka", "Rideau", "Prairie", "Granite", "Harbour", "Lakeshore", "Summit",
+  "Keystone", "Bluenose", "Polar", "Caribou", "Timber", "Aurora", "Union", "Sterling",
 ];
 const CO_B = [
-  "Analytics", "Bank", "Capital", "Cloud", "Data", "Dynamics", "Energy", "Health", "Insurance", "Labs",
-  "Logistics", "Media", "Networks", "Robotics", "Security", "Software", "Systems", "Telecom",
+  "Bank", "Capital", "Trust", "Financial", "Securities", "Wealth",
+  "Partners", "Advisory", "Holdings", "Consulting", "Credit Union", "Investments",
+  "Asset Management", "Insurance", "Mutual", "& Co.", "Group", "Equity",
 ];
 const JOB_TITLES = [
-  "Software Engineer", "Senior Software Engineer", "Staff Engineer", "Data Scientist", "Product Manager",
-  "Engineering Manager", "Solutions Architect", "CTO", "Director of Engineering", "Machine Learning Engineer",
-  "UX Researcher", "Database Administrator", "Assistant Professor", "Associate Professor", "Founder",
+  "Managing Director", "Partner", "Senior Consultant", "Engagement Manager", "Investment Banking Associate",
+  "VP, Equity Research", "Portfolio Manager", "Chief Financial Officer", "Strategy Director", "Principal",
+  "Head of M&A", "Chief Synergy Officer", "Professor of Finance", "Associate Professor of Strategy", "Founder & CEO",
 ];
 const PRIZE_NAMES = [
-  "Best Use of Data", "Best Beginner Hack", "Most Creative Hack", "Best UI/UX", "Best Social Impact",
-  "Best Hardware Hack", "Best Use of AI", "Best Fintech Hack", "Best Health Hack", "Best Sustainability Hack",
-  "Best Database Design", "Best Security Hack", "Best Accessibility Hack", "Best Open Source Project",
-  "Best Pitch", "Best Mobile App", "Best Game", "People's Choice",
+  "Best Financial Model", "Best Market Entry Strategy", "Best Valuation", "Best Deck Design",
+  "Best Q&A Defense", "Best ESG Strategy", "Best Turnaround Plan", "Best Risk Assessment",
+  "Best Implementation Roadmap", "Best Executive Summary", "Best Excel Wizardry", "Most Bullish Pitch",
+  "Best Use of a Pie Chart", "Most Synergistic Synergies", "Best Pivot", "Best First-Year Team",
+  "Best Dressed (Business Formal)", "People's Choice",
 ];
-const BUILDINGS = ["Bahen Centre", "Myhal Centre", "Sandford Fleming", "Galbraith Building", "Robarts Library", "Sidney Smith Hall"];
-const SHIFT_ROLES = ["Room Monitor", "Timekeeper", "Sponsor Host", "Check-in Desk", "Tech Support", "Runner", "Photographer", "Mentor Desk"];
+const BUILDINGS = ["Ivey Business School", "Social Science Centre", "Middlesex College", "Weldon Library", "University College", "Natural Sciences Centre"];
+const SHIFT_ROLES = ["Room Monitor", "Timekeeper", "Sponsor Host", "Check-in Desk", "AV Support", "Runner", "Photographer", "Case Distribution", "Judge Liaison"];
 const COMMENTS = [
-  "Clear problem framing.", "Demo was a bit rushed.", "Excellent schema design.", "Good idea, weak validation.",
-  "Ran over time.", "Very polished UI.", "Impressive technical depth.", "Needs a clearer business case.",
-  "Great teamwork on stage.", "Strong use of the sponsor API.", "Slides were hard to read.",
-  "Creative approach to a common problem.", "Would like to see more testing.", "Well-scoped for a weekend.",
-  "Answered questions confidently.", "Data model could be normalized further.",
+  "Clear problem framing.", "Recommendations were a bit rushed.", "Excellent financial model.",
+  "Good idea, weak validation.", "Ran over time.", "Very polished deck.",
+  "Impressive analytical depth.", "Needs a clearer business case.", "Great teamwork on stage.",
+  "Strong use of the case exhibits.", "Slides were hard to read.", "Creative approach to a common problem.",
+  "Would like to see more sensitivity analysis.", "Implementation timeline was realistic.", "Answered questions confidently.",
+  "NPV assumptions felt optimistic.", "The synergies were very synergistic.", "Bold to put a hockey-stick chart in a recession.",
+  "Loved the pie chart. Hungry now.", "Risk section needs more than 'what could go wrong?'",
 ];
 const PENALTY_REASONS: [string, number][] = [
-  ["Exceeded time limit", 5], ["Late slide submission", 3], ["Missing team member at presentation", 2],
-  ["Code committed after deadline", 10], ["Did not submit demo video", 4], ["Unapproved third-party asset", 8],
+  ["Exceeded time limit", 5], ["Late deck submission", 3], ["Missing team member at presentation", 2],
+  ["Deck submitted after deadline", 10], ["Exceeded slide limit", 4], ["Used outside research (closed case)", 8],
 ];
 
 // ---------------------------------------------------------------------------
@@ -211,7 +269,8 @@ const schoolIds = [...schoolSeed, ...genSchool].map((x) => x.schoolId!);
 const usedTeamNames = new Set(teamSeed.map((t) => t.teamName));
 export const genTeam: (typeof s.team.$inferInsert)[] = [];
 for (let id = nextId(teamSeed, "teamId"); id <= COUNTS.teams; id++) {
-  let name = `${pick(ADJ)} ${pick(NOUN)}`;
+  const pun = PUNS.find((x) => !usedTeamNames.has(x));
+  let name = pun ?? `${pick(ADJ)} ${pick(NOUN)}`;
   for (let n = 2; usedTeamNames.has(name); n++) name = name.replace(/ \d+$/, "") + ` ${n}`;
   usedTeamNames.add(name);
   genTeam.push({ teamId: id, teamName: name });
@@ -263,7 +322,7 @@ const allTiers = [...sponsorTierSeed, ...genSponsorTier];
 const usedCompanies = new Set(sponsorSeed.map((x) => x.companyName));
 export const genSponsor: (typeof s.sponsor.$inferInsert)[] = [];
 for (let id = nextId(sponsorSeed, "sponsorId"); id <= COUNTS.sponsors; id++) {
-  let companyName = `${pick(CO_A)} ${pick(CO_B)}`;
+  let companyName = SPONSOR_PUNS.find((x) => !usedCompanies.has(x)) ?? `${pick(CO_A)} ${pick(CO_B)}`;
   for (let n = 2; usedCompanies.has(companyName); n++) companyName = `${pick(CO_A)} ${pick(CO_B)}`;
   usedCompanies.add(companyName);
   const tier = pick(allTiers);

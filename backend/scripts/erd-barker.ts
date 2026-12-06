@@ -28,7 +28,7 @@ import * as schema from "../src/db/schema";
 // CONFIG
 // ===========================================================================
 
-const TITLE = "Hackathon Competition — Entity Relationship Diagram (Barker Notation)";
+const TITLE = "Western International Case Competition — Entity Relationship Diagram (Barker Notation)";
 
 // Draw subtypes nested inside their supertype (true), or as separate boxes
 // joined by a 1:1 identifying relationship (false).

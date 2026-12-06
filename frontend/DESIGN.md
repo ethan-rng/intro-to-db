@@ -11,7 +11,7 @@ Console-style UI (in the spirit of infrastructure dashboards like Cloudflare's):
 - **Neutrals:** canvas `#F2F3F5`, surface `#FFFFFF`, sunken `#F7F8F9`; lines `#DADDE2` / `#E8EAED` / `#B9BEC6`.
 - **Ink:** `#1D2125`, muted `#545B64`, faint `#858C96`.
 - **Action green `#0F7A3D`** (hover `#0A5C2D`, tint `#E8F5EC`): links, primary buttons, active nav, charts. **Brand green `#22A354`** (dark `#15803D`): logo, highlight stat, secondary charts.
-- **Status:** ok (teal) `#0F766E`, warn `#A35A00`, bad `#C2272D`, each with a soft tint.
+- **Status:** ok `#15803D` (green, same family as the brand), warn (slate, for pending) `#4B5563`, bad `#C2272D`, each with a soft tint.
 - **Radius:** `0` everywhere (Tailwind's radius scale is overridden). The only exception is tiny status dots (`rounded-full`).
 
 ## Type
