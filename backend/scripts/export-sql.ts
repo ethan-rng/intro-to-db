@@ -28,6 +28,11 @@ const ddlSql = ddl.slice(ddl.search(/^(CREATE|ALTER)\b/m)).trim();
 writeFileSync(`${OUT}/schema.sql`, header("Schema for src/db/schema.ts") + ddlSql + "\n");
 
 // 2. Seed INSERTs: build each query with Drizzle, then inline the params.
+// Dates are written in UTC ("Z"), whatever zone this machine is in, and the file
+// sets the session to UTC so MySQL reads them back unchanged. Writing them in
+// local time made the file depend on where it was exported, and times that fell
+// in a daylight-saving gap (e.g. 2026-03-08 02:30 Eastern) were rejected.
+const formatUtc = format as (sql: string, values: unknown, stringifyObjects: boolean, timezone: string) => string;
 const db = drizzle.mock({ schema, mode: "default" });
 const inserts = seeds
   .filter((s) => s.rows.length > 0)
@@ -35,7 +40,7 @@ const inserts = seeds
     // One row per line: format each row on its own, then join under a shared header.
     const lines = rows.map((row) => {
       const q = db.insert(table).values([row] as never).toSQL();
-      return format(q.sql, q.params as Parameters<typeof format>[1]);
+      return formatUtc(q.sql, q.params, false, "Z");
     });
     const head = lines[0]!.slice(0, lines[0]!.indexOf(" values ") + " values".length);
     const values = lines.map((l) => "  " + l.slice(l.indexOf(" values ") + " values ".length));
@@ -44,7 +49,7 @@ const inserts = seeds
 writeFileSync(
   `${OUT}/seed.sql`,
   header("Seed data from seeds/") +
-    "SET FOREIGN_KEY_CHECKS = 0;\n\n" +
+    "SET time_zone = '+00:00';\nSET FOREIGN_KEY_CHECKS = 0;\n\n" +
     inserts.join("\n\n") +
     "\n\nSET FOREIGN_KEY_CHECKS = 1;\n",
 );

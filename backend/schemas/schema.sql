@@ -110,13 +110,12 @@ CREATE TABLE `shift` (
 );
 
 CREATE TABLE `sponsor` (
-	`sponsor_id` int AUTO_INCREMENT NOT NULL,
+	`account_id` int NOT NULL,
 	`tier_id` int NOT NULL,
 	`company_name` varchar(200) NOT NULL,
-	`contact_email` varchar(255),
 	`amount` decimal(10,2) NOT NULL,
 	`signed_date` date,
-	CONSTRAINT `sponsor_sponsor_id` PRIMARY KEY(`sponsor_id`)
+	CONSTRAINT `sponsor_account_id` PRIMARY KEY(`account_id`)
 );
 
 CREATE TABLE `sponsor_tier` (
@@ -155,7 +154,7 @@ ALTER TABLE `competitor` ADD CONSTRAINT `competitor_account_id_user_account_acco
 ALTER TABLE `competitor` ADD CONSTRAINT `competitor_school_id_school_school_id_fk` FOREIGN KEY (`school_id`) REFERENCES `school`(`school_id`) ON DELETE no action ON UPDATE no action;
 ALTER TABLE `competitor` ADD CONSTRAINT `competitor_team_id_team_team_id_fk` FOREIGN KEY (`team_id`) REFERENCES `team`(`team_id`) ON DELETE no action ON UPDATE no action;
 ALTER TABLE `judge` ADD CONSTRAINT `judge_account_id_user_account_account_id_fk` FOREIGN KEY (`account_id`) REFERENCES `user_account`(`account_id`) ON DELETE cascade ON UPDATE no action;
-ALTER TABLE `judge` ADD CONSTRAINT `judge_sponsor_id_sponsor_sponsor_id_fk` FOREIGN KEY (`sponsor_id`) REFERENCES `sponsor`(`sponsor_id`) ON DELETE set null ON UPDATE no action;
+ALTER TABLE `judge` ADD CONSTRAINT `judge_sponsor_id_sponsor_account_id_fk` FOREIGN KEY (`sponsor_id`) REFERENCES `sponsor`(`account_id`) ON DELETE set null ON UPDATE no action;
 ALTER TABLE `judge_assignment` ADD CONSTRAINT `judge_assignment_judge_id_judge_account_id_fk` FOREIGN KEY (`judge_id`) REFERENCES `judge`(`account_id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `judge_assignment` ADD CONSTRAINT `judge_assignment_presentation_id_presentation_presentation_id_fk` FOREIGN KEY (`presentation_id`) REFERENCES `presentation`(`presentation_id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `organizer` ADD CONSTRAINT `organizer_account_id_user_account_account_id_fk` FOREIGN KEY (`account_id`) REFERENCES `user_account`(`account_id`) ON DELETE cascade ON UPDATE no action;
@@ -164,8 +163,9 @@ ALTER TABLE `penalty` ADD CONSTRAINT `penalty_presentation_id_presentation_prese
 ALTER TABLE `presentation` ADD CONSTRAINT `presentation_team_id_team_team_id_fk` FOREIGN KEY (`team_id`) REFERENCES `team`(`team_id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `presentation` ADD CONSTRAINT `presentation_round_id_round_round_id_fk` FOREIGN KEY (`round_id`) REFERENCES `round`(`round_id`) ON DELETE no action ON UPDATE no action;
 ALTER TABLE `presentation` ADD CONSTRAINT `presentation_room_id_room_room_id_fk` FOREIGN KEY (`room_id`) REFERENCES `room`(`room_id`) ON DELETE no action ON UPDATE no action;
-ALTER TABLE `prize` ADD CONSTRAINT `prize_sponsor_id_sponsor_sponsor_id_fk` FOREIGN KEY (`sponsor_id`) REFERENCES `sponsor`(`sponsor_id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `prize` ADD CONSTRAINT `prize_sponsor_id_sponsor_account_id_fk` FOREIGN KEY (`sponsor_id`) REFERENCES `sponsor`(`account_id`) ON DELETE no action ON UPDATE no action;
 ALTER TABLE `prize` ADD CONSTRAINT `prize_winning_team_id_team_team_id_fk` FOREIGN KEY (`winning_team_id`) REFERENCES `team`(`team_id`) ON DELETE set null ON UPDATE no action;
 ALTER TABLE `shift` ADD CONSTRAINT `shift_organizer_id_organizer_account_id_fk` FOREIGN KEY (`organizer_id`) REFERENCES `organizer`(`account_id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `shift` ADD CONSTRAINT `shift_room_id_room_room_id_fk` FOREIGN KEY (`room_id`) REFERENCES `room`(`room_id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `sponsor` ADD CONSTRAINT `sponsor_account_id_user_account_account_id_fk` FOREIGN KEY (`account_id`) REFERENCES `user_account`(`account_id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `sponsor` ADD CONSTRAINT `sponsor_tier_id_sponsor_tier_tier_id_fk` FOREIGN KEY (`tier_id`) REFERENCES `sponsor_tier`(`tier_id`) ON DELETE no action ON UPDATE no action;

@@ -10,7 +10,7 @@ export function Sponsors() {
 
   return (
     <>
-      <PageHeader title="Sponsors & Prizes" description="Sponsorship tiers, the sponsors in each, the judges they send, and the prizes they fund." />
+      <PageHeader title="Sponsors & Prizes" description="Sponsorship tiers, the sponsors in each, the judges they send, and the prizes they fund. Every sponsor is a user account: the company's contact person signs in." />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {data.tiers.map((t) => (
@@ -40,6 +40,7 @@ export function Sponsors() {
             onRowClick={(s) => navigate("sponsor-view", s.sponsor_id)}
             columns={[
               { key: "company_name", label: "Company", render: (s) => <span className="font-medium">{s.company_name}</span> },
+              { key: "contact_name", label: "Account", render: (s) => <span className="text-ink-muted">{s.contact_name}</span> },
               { key: "tier_name", label: "Tier", render: (s) => <Badge tone={s.tier_name === "Platinum" || s.tier_name === "Gold" ? "brand" : "neutral"}>{s.tier_name}</Badge> },
               { key: "amount", label: "Amount", align: "right", render: (s) => money(s.amount) },
               { key: "signed_date", label: "Signed", render: (s) => <span className="text-ink-muted">{date(s.signed_date)}</span> },

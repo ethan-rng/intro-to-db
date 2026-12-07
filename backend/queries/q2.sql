@@ -9,8 +9,8 @@ SELECT st.tier_name,
 FROM sponsor s
 JOIN sponsor_tier st ON st.tier_id = s.tier_id
 LEFT JOIN (SELECT sponsor_id, COUNT(*) AS judges FROM judge GROUP BY sponsor_id) j
-       ON j.sponsor_id = s.sponsor_id
+       ON j.sponsor_id = s.account_id
 LEFT JOIN (SELECT sponsor_id, SUM(cash_value) AS prize_cash FROM prize GROUP BY sponsor_id) pz
-       ON pz.sponsor_id = s.sponsor_id
+       ON pz.sponsor_id = s.account_id
 GROUP BY st.tier_id, st.tier_name, st.min_amount
 ORDER BY st.min_amount DESC;

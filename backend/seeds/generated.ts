@@ -26,7 +26,7 @@ const COUNTS = {
   teams: 300,
   departments: 8,
   organizers: 60, // generated organizers
-  sponsors: 60,
+  sponsors: 60, // total, including hand-written rows
   judges: 150, // generated judges
   prizes: 60,
   rooms: 40,
@@ -232,14 +232,15 @@ const usedEmails = new Set(userAccountSeed.map((u) => u.email));
 let accountId = nextId(userAccountSeed, "accountId");
 
 export const genUserAccount: (typeof s.userAccount.$inferInsert)[] = [];
-function newAccount(): number {
+/** Creates a user account and returns its id. Sponsor contacts pass their company's email domain. */
+function newAccount(domain = "example.com"): number {
   const firstName = pick(FIRST);
   const lastName = pick(LAST);
   const base = `${firstName[0]}${lastName}`.toLowerCase().replace(/[^a-z]/g, "");
   let username = base;
   for (let n = 2; usedUsernames.has(username); n++) username = `${base}${n}`;
   usedUsernames.add(username);
-  let email = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z.]/g, "") + "@example.com";
+  let email = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z.]/g, "") + `@${domain}`;
   for (let n = 2; usedEmails.has(email); n++) email = email.replace(/\d*@/, `${n}@`);
   usedEmails.add(email);
   const createdAt = utc("2026-01-05", int(0, 60 * 24 * 60));
@@ -320,8 +321,9 @@ export const genSponsorTier: (typeof s.sponsorTier.$inferInsert)[] = TIERS.map((
 const allTiers = [...sponsorTierSeed, ...genSponsorTier];
 
 const usedCompanies = new Set(sponsorSeed.map((x) => x.companyName));
+// Each sponsor is a user account: its contact person, with an email at the company's domain.
 export const genSponsor: (typeof s.sponsor.$inferInsert)[] = [];
-for (let id = nextId(sponsorSeed, "sponsorId"); id <= COUNTS.sponsors; id++) {
+for (let i = sponsorSeed.length; i < COUNTS.sponsors; i++) {
   let companyName = SPONSOR_PUNS.find((x) => !usedCompanies.has(x)) ?? `${pick(CO_A)} ${pick(CO_B)}`;
   for (let n = 2; usedCompanies.has(companyName); n++) companyName = `${pick(CO_A)} ${pick(CO_B)}`;
   usedCompanies.add(companyName);
@@ -329,15 +331,14 @@ for (let id = nextId(sponsorSeed, "sponsorId"); id <= COUNTS.sponsors; id++) {
   const min = Number(tier.minAmount);
   const slug = companyName.toLowerCase().replace(/[^a-z]+/g, "");
   genSponsor.push({
-    sponsorId: id,
+    accountId: newAccount(`${slug}.example.com`),
     tierId: tier.tierId!,
     companyName,
-    contactEmail: chance(0.9) ? `${pick(["events", "partners", "community", "university"])}@${slug}.example.com` : null,
     amount: money(min + int(0, 20) * Math.max(250, Math.round(min / 10))),
     signedDate: chance(0.9) ? utc("2025-10-01", int(0, 160) * 24 * 60).toISOString().slice(0, 10) : null,
   });
 }
-const sponsorIds = [...sponsorSeed, ...genSponsor].map((x) => x.sponsorId!);
+const sponsorIds = [...sponsorSeed, ...genSponsor].map((x) => x.accountId!);
 
 // Judges (about 20% independent)
 export const genJudge: (typeof s.judge.$inferInsert)[] = [];

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 /** Tiny hash router: #/page or #/page/<id> (the id opens that page's detail drawer). */
-export type Page = "signin" | "overview" | "presentations" | "teams" | "judges" | "sponsors" | "organizers" | "reports" | "judge-view" | "sponsor-view" | "competitor-view";
-const PAGES: Page[] = ["signin", "overview", "presentations", "teams", "judges", "sponsors", "organizers", "reports", "judge-view", "sponsor-view", "competitor-view"];
+export type Page = "signin" | "overview" | "presentations" | "teams" | "judges" | "sponsors" | "organizers" | "reports" | "database" | "judge-view" | "sponsor-view" | "competitor-view";
+const PAGES: Page[] = ["signin", "overview", "presentations", "teams", "judges", "sponsors", "organizers", "reports", "database", "judge-view", "sponsor-view", "competitor-view"];
 
 /** Who the console is being viewed as. The judge and sponsor views use the id as "the signed-in account". */
 export type Role = "organizer" | "judge" | "sponsor" | "competitor";
@@ -10,17 +10,19 @@ export type RolePage = "judge-view" | "sponsor-view" | "competitor-view";
 export const roleOf = (page: Exclude<Page, "signin">): Role =>
   page === "judge-view" ? "judge" : page === "sponsor-view" ? "sponsor" : page === "competitor-view" ? "competitor" : "organizer";
 
-export type Route = { page: Page; id: number | null };
+/** sub: a non-numeric second segment, e.g. the tab in #/database/seed. */
+export type Route = { page: Page; id: number | null; sub: string | null };
 
 export function parseHash(hash: string): Route {
   const [, page, id] = hash.replace(/^#/, "").split("/");
   return {
     page: PAGES.includes(page as Page) ? (page as Page) : "signin", // "#/" (the root) is the sign-in page
     id: id && /^\d+$/.test(id) ? Number(id) : null,
+    sub: id && !/^\d+$/.test(id) ? id : null,
   };
 }
 
-export function navigate(page: Page, id?: number | null) {
+export function navigate(page: Page, id?: number | string | null) {
   window.location.hash = page === "signin" ? "/" : id ? `/${page}/${id}` : `/${page}`;
 }
 

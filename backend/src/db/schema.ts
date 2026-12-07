@@ -82,23 +82,26 @@ export const sponsorTier = mysqlTable("sponsor_tier", {
   judgeSeats: int("judge_seats").notNull().default(0),
 });
 
+// A sponsor is a user account (role subtype): the company's contact person logs in,
+// and user_account holds their name, email and phone.
 export const sponsor = mysqlTable("sponsor", {
-  sponsorId: int("sponsor_id").autoincrement().primaryKey(),
+  accountId: int("account_id")
+    .primaryKey()
+    .references(() => userAccount.accountId, { onDelete: "cascade" }),
   tierId: int("tier_id")
     .notNull()
     .references(() => sponsorTier.tierId),
   companyName: varchar("company_name", { length: 200 }).notNull(),
-  contactEmail: varchar("contact_email", { length: 255 }),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   signedDate: date("signed_date", { mode: "string" }),
 });
 
-// A judge may work for a sponsor, or be independent (sponsor_id is null).
+// A judge is a user account who may work for a sponsor, or be independent (sponsor_id is null).
 export const judge = mysqlTable("judge", {
   accountId: int("account_id")
     .primaryKey()
     .references(() => userAccount.accountId, { onDelete: "cascade" }),
-  sponsorId: int("sponsor_id").references(() => sponsor.sponsorId, {
+  sponsorId: int("sponsor_id").references(() => sponsor.accountId, {
     onDelete: "set null",
   }),
   jobTitle: varchar("job_title", { length: 100 }),
@@ -109,7 +112,7 @@ export const prize = mysqlTable("prize", {
   prizeId: int("prize_id").autoincrement().primaryKey(),
   sponsorId: int("sponsor_id")
     .notNull()
-    .references(() => sponsor.sponsorId),
+    .references(() => sponsor.accountId),
   winningTeamId: int("winning_team_id").references(() => team.teamId, {
     onDelete: "set null",
   }),
@@ -222,6 +225,7 @@ export const userAccountRelations = relations(userAccount, ({ one }) => ({
   competitor: one(competitor),
   judge: one(judge),
   organizer: one(organizer),
+  sponsor: one(sponsor),
 }));
 
 export const schoolRelations = relations(school, ({ many }) => ({
@@ -267,6 +271,10 @@ export const sponsorTierRelations = relations(sponsorTier, ({ many }) => ({
 }));
 
 export const sponsorRelations = relations(sponsor, ({ one, many }) => ({
+  account: one(userAccount, {
+    fields: [sponsor.accountId],
+    references: [userAccount.accountId],
+  }),
   tier: one(sponsorTier, {
     fields: [sponsor.tierId],
     references: [sponsorTier.tierId],
@@ -282,7 +290,7 @@ export const judgeRelations = relations(judge, ({ one, many }) => ({
   }),
   sponsor: one(sponsor, {
     fields: [judge.sponsorId],
-    references: [sponsor.sponsorId],
+    references: [sponsor.accountId],
   }),
   assignments: many(judgeAssignment),
 }));
@@ -290,7 +298,7 @@ export const judgeRelations = relations(judge, ({ one, many }) => ({
 export const prizeRelations = relations(prize, ({ one }) => ({
   sponsor: one(sponsor, {
     fields: [prize.sponsorId],
-    references: [sponsor.sponsorId],
+    references: [sponsor.accountId],
   }),
   winningTeam: one(team, {
     fields: [prize.winningTeamId],

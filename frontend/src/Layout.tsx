@@ -59,7 +59,13 @@ export const NAV: { group?: string; items: { page: Page; label: string; icon: ty
   },
   { group: "Partners", items: [{ page: "sponsors", label: "Sponsors & Prizes", icon: Award, table: "sponsor · sponsor_tier · prize" }] },
   { group: "Operations", items: [{ page: "organizers", label: "Organizers & Shifts", icon: CalendarClock, table: "organizer · department · shift · room" }] },
-  { group: "Analytics", items: [{ page: "reports", label: "Reports", icon: BarChart3, table: "managerial queries" }] },
+  {
+    group: "Analytics",
+    items: [
+      { page: "reports", label: "Reports", icon: BarChart3, table: "managerial queries" },
+      { page: "database", label: "Database", icon: Database, table: "ERD · schema.sql · seed.sql" },
+    ],
+  },
 ];
 /** The judge and sponsor views each get their own, much smaller, navigation. */
 const ROLE_NAV: Record<Exclude<Role, "organizer">, (typeof NAV)[number]> = {
@@ -89,7 +95,7 @@ function useIdentity(page: ConsolePage, id: number | null) {
       if (j) [name, sub] = [j.name, `Judge · ${j.affiliation}`];
     } else if (role === "sponsor") {
       const x = d.sponsors.find((s) => s.sponsor_id === id);
-      if (x) [name, sub] = [x.company_name, `${x.tier_name} sponsor`];
+      if (x) [name, sub] = [x.contact_name, `${x.company_name} · ${x.tier_name} sponsor`];
     } else {
       const c = d.competitors.find((x) => x.account_id === id);
       if (c) [name, sub] = [c.name, `Competitor · ${c.team_name}`];
@@ -248,7 +254,12 @@ function GlobalSearch() {
               key={`p${p.account_id}`}
               kind={p.role ?? "Account"}
               label={p.name}
-              onClick={() => (p.role === "judge" ? go("judges", p.account_id) : p.role === "competitor" && p.team_id ? go("teams", p.team_id) : go("organizers"))}
+              onClick={() =>
+                p.role === "judge" ? go("judges", p.account_id)
+                : p.role === "competitor" && p.team_id ? go("teams", p.team_id)
+                : p.role === "sponsor" ? go("sponsors")
+                : go("organizers")
+              }
             />
           ))}
           {res?.sponsors.map((s) => (

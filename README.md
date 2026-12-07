@@ -4,7 +4,7 @@ A MySQL database for running the Western International Case Competition's judgin
 
 | Folder | What's in it |
 | --- | --- |
-| [`backend/`](backend/) | MySQL schema (Drizzle), migrations, a 5,300-row seed, a Barker-notation ERD, the [managerial questions](backend/README.md#managerial-questions), and the JSON API (routes in `src/api.ts`, Node host in `src/server.ts`) |
+| [`backend/`](backend/) | MySQL schema (Drizzle), migrations, a 5,400-row seed, a Barker-notation ERD, the [managerial questions](backend/README.md#managerial-questions), and the JSON API (routes in `src/api.ts`, Node host in `src/server.ts`) |
 | [`frontend/`](frontend/) | React + Vite console that reads and writes the database through the API |
 | [`cloudflare/`](cloudflare/) | Cloudflare Worker that serves the frontend and runs the API against the hosted MySQL |
 
@@ -34,7 +34,7 @@ npm run dev          # API on :3001 + website on http://localhost:5173, in one t
 | `db:reset` | `db:migrate` then `db:seed` |
 | `db:generate` | Create a migration after changing `backend/src/db/schema.ts` |
 | `db:studio` | Open Drizzle Studio |
-| `db:export` | Write `schemas/schema.sql` and `schemas/seed.sql` |
+| `db:export` | Write `schemas/schema.sql` and `schemas/seed.sql` (plain SQL; `seed.sql` is in UTC and loads in any time zone) |
 | `db:erd` | Redraw the ERD in `backend/schemas/` |
 | `docker:build` / `docker:run` | Build the app image, then run it on http://localhost:8080 against `DATABASE_URL` from `backend/.env` (`localhost` is swapped for `host.docker.internal` so the container can reach a MySQL on your machine; Ctrl+C stops it) |
 | `clean` | Delete every `node_modules`, `frontend/dist` and `.wrangler` |
@@ -67,9 +67,17 @@ CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="mysql://user:pass@127.
 
 There's also a `Dockerfile` (frontend + API, no database) for running it anywhere else: `npm run docker:build && npm run docker:run`.
 
-## ERD
+## Database design
 
-`.github/workflows/erd.yml` runs `npm run db:erd` on every push to `main` and commits `backend/schemas/erd-barker.{svg,png,md}` if they changed.
+Everyone who signs in has a `user_account` row, and each role (competitor, organizer, judge, sponsor) is a subtype keyed by that same `account_id`. A sponsor's account is the company's contact person; a judge's `sponsor_id` points at the sponsor's account, or is null for independent judges. See [backend/README.md](backend/README.md#schema).
+
+The website's **Database** page (`#/database`, linked from the home page and the console sidebar) has three tabs:
+
+- **ERD:** the Barker-notation diagram (`backend/schemas/erd-barker.svg`).
+- **schema.sql:** the CREATE TABLE statements (`backend/schemas/schema.sql`).
+- **seed.sql:** the seed data as INSERT statements, one table at a time (`backend/schemas/seed.sql`).
+
+Each tab can be downloaded. `.github/workflows/erd.yml` runs `npm run db:erd` on every push to `main` and commits `backend/schemas/erd-barker.{svg,png,md}` if they changed. Run `npm run db:export` after changing the schema or seeds to refresh the two SQL files.
 
 ## Case file
 
@@ -85,7 +93,7 @@ Changes that don't touch the text (for example, swapping an image) aren't detect
 
 ## The console
 
-The root page (`#/`) is a sign-in screen: choose a role (organizer, judge, sponsor or competitor), then click a person to sign in as them. There are no passwords. It also shows the live row count and has buttons for the managerial questions, the ERD and the case document (`frontend/public/assets/case.pdf`, currently a placeholder; replace the file to update it). The console has a full-height sidebar, a breadcrumb top bar (each page shows the tables it reads from), and global search (press `/`) across teams, people and sponsors. Its pages map onto the schema:
+The root page (`#/`) is a sign-in screen: choose a role (organizer, judge, sponsor or competitor), then click a person to sign in as them. There are no passwords. It also shows the live row count, a prominent link to the **Database** page (ERD, `schema.sql` and `seed.sql`), and buttons for the managerial questions and the case document (`frontend/public/assets/case.pdf`, currently a placeholder; replace the file to update it). The console has a full-height sidebar, a breadcrumb top bar (each page shows the tables it reads from), and global search (press `/`) across teams, people and sponsors. Its pages map onto the schema:
 
 | Page | Tables | What you can do |
 | --- | --- | --- |
@@ -93,6 +101,7 @@ The root page (`#/`) is a sign-in screen: choose a role (organizer, judge, spons
 | Presentations | `presentation`, `judge_assignment`, `penalty`, `round`, `room` | Filter by round/team; open one to see every judge's score, **submit pending scores**, and **add or remove penalties** |
 | Teams | `team`, `competitor`, `user_account`, `school`, `prize` | Members with school and program, presentations, prizes won |
 | Judges | `judge`, `user_account`, `sponsor`, `sponsor_tier` | Workload, pending scores, how each judge scores compared with their panels; score pending assignments |
-| Sponsors & Prizes | `sponsor`, `sponsor_tier`, `prize` | Money raised per tier, judges supplied compared with seats promised, prizes and winners |
+| Sponsors & Prizes | `sponsor`, `user_account`, `sponsor_tier`, `prize` | Money raised per tier, judges supplied compared with seats promised, prizes and winners |
 | Organizers & Shifts | `organizer`, `department`, `shift`, `room` | Hourly shift coverage, department sizes, hours scheduled per organizer |
 | Reports | `backend/queries/*.sql` | The three managerial questions, run live, with their SQL |
+| Database | `backend/schemas/` | ERD, `schema.sql` and `seed.sql` in tabs (also public at `#/database`, no sign-in needed) |
