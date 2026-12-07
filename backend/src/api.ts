@@ -154,7 +154,7 @@ route("GET", "/api/presentations/:id", async ({ params }) => {
      FROM judge_assignment ja
      JOIN judge j        ON j.account_id = ja.judge_id
      JOIN user_account u ON u.account_id = j.account_id
-     LEFT JOIN sponsor s ON s.sponsor_id = j.sponsor_id
+     LEFT JOIN sponsor s ON s.account_id = j.sponsor_id
      WHERE ja.presentation_id = ?
      ORDER BY ja.score IS NULL, ja.score DESC`,
     [id],
@@ -232,7 +232,7 @@ route("GET", "/api/teams/:id", async ({ params }) => {
   const presentations = await q(`${PRESENTATION_ROWS} WHERE p.team_id = ? ${PRESENTATION_GROUP} ORDER BY r.round_number`, [id]);
   const prizes = await q(
     `SELECT pz.prize_id, pz.prize_name, pz.placement, pz.cash_value, s.company_name
-     FROM prize pz JOIN sponsor s ON s.sponsor_id = pz.sponsor_id
+     FROM prize pz JOIN sponsor s ON s.account_id = pz.sponsor_id
      WHERE pz.winning_team_id = ? ORDER BY pz.cash_value DESC`,
     [id],
   );
@@ -252,7 +252,7 @@ route("GET", "/api/judges", async ({ query }) => {
             ROUND(AVG(ja.score - pa.avg_score), 1) AS vs_panel
      FROM judge j
      JOIN user_account u         ON u.account_id = j.account_id
-     LEFT JOIN sponsor s         ON s.sponsor_id = j.sponsor_id
+     LEFT JOIN sponsor s         ON s.account_id = j.sponsor_id
      LEFT JOIN sponsor_tier st   ON st.tier_id = s.tier_id
      LEFT JOIN judge_assignment ja ON ja.judge_id = j.account_id
      LEFT JOIN pres_avg pa       ON pa.presentation_id = ja.presentation_id
@@ -270,7 +270,7 @@ route("GET", "/api/judges/:id", async ({ params }) => {
     `SELECT j.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.email, u.phone, j.job_title,
             COALESCE(s.company_name, 'Independent') AS affiliation
      FROM judge j JOIN user_account u ON u.account_id = j.account_id
-     LEFT JOIN sponsor s ON s.sponsor_id = j.sponsor_id
+     LEFT JOIN sponsor s ON s.account_id = j.sponsor_id
      WHERE j.account_id = ?`,
     [id],
   );
@@ -293,23 +293,25 @@ route("GET", "/api/judges/:id", async ({ params }) => {
 route("GET", "/api/sponsors", async () => {
   const tiers = await q(`
     SELECT st.tier_id, st.tier_name, st.min_amount, st.booth_included, st.judge_seats,
-           COUNT(s.sponsor_id) AS sponsors, COALESCE(SUM(s.amount), 0) AS raised
+           COUNT(s.account_id) AS sponsors, COALESCE(SUM(s.amount), 0) AS raised
     FROM sponsor_tier st LEFT JOIN sponsor s ON s.tier_id = st.tier_id
     GROUP BY st.tier_id, st.tier_name, st.min_amount, st.booth_included, st.judge_seats
     ORDER BY st.min_amount DESC`);
   const sponsors = await q(`
-    SELECT s.sponsor_id, s.company_name, s.contact_email, s.amount, s.signed_date, st.tier_name, st.judge_seats,
+    SELECT s.account_id AS sponsor_id, s.company_name, CONCAT(u.first_name, ' ', u.last_name) AS contact_name,
+           u.email AS contact_email, s.amount, s.signed_date, st.tier_name, st.judge_seats,
            COALESCE(j.judges, 0) AS judges, COALESCE(pz.prizes, 0) AS prizes, COALESCE(pz.prize_cash, 0) AS prize_cash
     FROM sponsor s
+    JOIN user_account u  ON u.account_id = s.account_id
     JOIN sponsor_tier st ON st.tier_id = s.tier_id
-    LEFT JOIN (SELECT sponsor_id, COUNT(*) AS judges FROM judge GROUP BY sponsor_id) j ON j.sponsor_id = s.sponsor_id
+    LEFT JOIN (SELECT sponsor_id, COUNT(*) AS judges FROM judge GROUP BY sponsor_id) j ON j.sponsor_id = s.account_id
     LEFT JOIN (SELECT sponsor_id, COUNT(*) AS prizes, SUM(cash_value) AS prize_cash FROM prize GROUP BY sponsor_id) pz
-           ON pz.sponsor_id = s.sponsor_id
+           ON pz.sponsor_id = s.account_id
     ORDER BY s.amount DESC`);
   const prizes = await q(`
     SELECT pz.prize_id, pz.prize_name, pz.placement, pz.cash_value, s.company_name, t.team_id, t.team_name
     FROM prize pz
-    JOIN sponsor s    ON s.sponsor_id = pz.sponsor_id
+    JOIN sponsor s    ON s.account_id = pz.sponsor_id
     LEFT JOIN team t  ON t.team_id = pz.winning_team_id
     ORDER BY pz.cash_value DESC`);
   return { tiers, sponsors, prizes };
@@ -325,13 +327,16 @@ route("GET", "/api/portal/directory", async () => {
            COUNT(ja.assignment_id) - COUNT(ja.score) AS pending
     FROM judge j
     JOIN user_account u           ON u.account_id = j.account_id
-    LEFT JOIN sponsor s           ON s.sponsor_id = j.sponsor_id
+    LEFT JOIN sponsor s           ON s.account_id = j.sponsor_id
     LEFT JOIN judge_assignment ja ON ja.judge_id = j.account_id
     GROUP BY j.account_id, u.first_name, u.last_name, s.company_name
     ORDER BY pending DESC, u.last_name, u.first_name`);
   const sponsors = await q(`
-    SELECT s.sponsor_id, s.company_name, st.tier_name
-    FROM sponsor s JOIN sponsor_tier st ON st.tier_id = s.tier_id
+    SELECT s.account_id AS sponsor_id, s.company_name, st.tier_name,
+           CONCAT(u.first_name, ' ', u.last_name) AS contact_name
+    FROM sponsor s
+    JOIN user_account u  ON u.account_id = s.account_id
+    JOIN sponsor_tier st ON st.tier_id = s.tier_id
     ORDER BY s.amount DESC, s.company_name`);
   const competitors = await q(`
     SELECT c.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, t.team_name
@@ -444,7 +449,7 @@ route("GET", "/api/portal/competitors/:id", async ({ params }) => {
      FROM judge_assignment ja
      JOIN presentation p ON p.presentation_id = ja.presentation_id
      JOIN judge j        ON j.account_id = ja.judge_id
-     LEFT JOIN sponsor s ON s.sponsor_id = j.sponsor_id
+     LEFT JOIN sponsor s ON s.account_id = j.sponsor_id
      WHERE p.team_id = ?
      ORDER BY ja.presentation_id, affiliation`,
     [teamId],
@@ -476,24 +481,24 @@ route("GET", "/api/portal/competitors/:id", async ({ params }) => {
 
   const prizes = await q(
     `SELECT pz.prize_id, pz.prize_name, pz.placement, pz.cash_value, s.company_name
-     FROM prize pz JOIN sponsor s ON s.sponsor_id = pz.sponsor_id
+     FROM prize pz JOIN sponsor s ON s.account_id = pz.sponsor_id
      WHERE pz.winning_team_id = ? ORDER BY pz.cash_value DESC`,
     [teamId],
   );
 
   const openPrizes = await q(
     `SELECT pz.prize_id, pz.prize_name, pz.placement, pz.cash_value, s.company_name
-     FROM prize pz JOIN sponsor s ON s.sponsor_id = pz.sponsor_id
+     FROM prize pz JOIN sponsor s ON s.account_id = pz.sponsor_id
      WHERE pz.winning_team_id IS NULL ORDER BY pz.cash_value DESC`,
   );
 
   // Sponsors with a booth; flags the ones whose judges have seen this team.
   const booths = await q(
-    `SELECT s.sponsor_id, s.company_name, st.tier_name,
+    `SELECT s.account_id AS sponsor_id, s.company_name, st.tier_name,
             EXISTS (SELECT 1 FROM judge j
                       JOIN judge_assignment ja ON ja.judge_id = j.account_id
                       JOIN presentation p      ON p.presentation_id = ja.presentation_id
-                     WHERE j.sponsor_id = s.sponsor_id AND p.team_id = ?) AS met_team
+                     WHERE j.sponsor_id = s.account_id AND p.team_id = ?) AS met_team
      FROM sponsor s JOIN sponsor_tier st ON st.tier_id = s.tier_id
      WHERE st.booth_included = 1
      ORDER BY met_team DESC, s.amount DESC`,
@@ -532,7 +537,7 @@ route("GET", "/api/portal/judges/:id", async ({ params }) => {
             COALESCE(s.company_name, 'Independent') AS affiliation, st.tier_name
      FROM judge j
      JOIN user_account u       ON u.account_id = j.account_id
-     LEFT JOIN sponsor s       ON s.sponsor_id = j.sponsor_id
+     LEFT JOIN sponsor s       ON s.account_id = j.sponsor_id
      LEFT JOIN sponsor_tier st ON st.tier_id = s.tier_id
      WHERE j.account_id = ?`,
     [id],
@@ -565,12 +570,15 @@ route("GET", "/api/portal/judges/:id", async ({ params }) => {
 route("GET", "/api/portal/sponsors/:id", async ({ params }) => {
   const id = intParam(params[0], "id");
   const sponsor = await one(
-    `SELECT s.sponsor_id, s.company_name, s.contact_email, s.amount, s.signed_date,
+    `SELECT s.account_id AS sponsor_id, s.company_name, CONCAT(u.first_name, ' ', u.last_name) AS contact_name,
+            u.email AS contact_email, u.phone AS contact_phone, s.amount, s.signed_date,
             st.tier_id, st.tier_name, st.min_amount, st.booth_included, st.judge_seats,
             (SELECT COUNT(*) + 1 FROM sponsor s2 WHERE s2.amount > s.amount) AS amount_rank,
             (SELECT COUNT(*) FROM sponsor) AS sponsor_count
-     FROM sponsor s JOIN sponsor_tier st ON st.tier_id = s.tier_id
-     WHERE s.sponsor_id = ?`,
+     FROM sponsor s
+     JOIN user_account u  ON u.account_id = s.account_id
+     JOIN sponsor_tier st ON st.tier_id = s.tier_id
+     WHERE s.account_id = ?`,
     [id],
   );
   if (!sponsor) throw new HttpError(404, "Sponsor not found");
@@ -691,17 +699,19 @@ route("GET", "/api/search", async ({ query }) => {
       `SELECT u.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name,
               CASE WHEN c.account_id IS NOT NULL THEN 'competitor'
                    WHEN j.account_id IS NOT NULL THEN 'judge'
-                   WHEN o.account_id IS NOT NULL THEN 'organizer' END AS role,
+                   WHEN o.account_id IS NOT NULL THEN 'organizer'
+                   WHEN sp.account_id IS NOT NULL THEN 'sponsor' END AS role,
               c.team_id
        FROM user_account u
        LEFT JOIN competitor c ON c.account_id = u.account_id
        LEFT JOIN judge j      ON j.account_id = u.account_id
        LEFT JOIN organizer o  ON o.account_id = u.account_id
+       LEFT JOIN sponsor sp   ON sp.account_id = u.account_id
        WHERE CONCAT(u.first_name, ' ', u.last_name) LIKE ? OR u.email LIKE ?
        ORDER BY u.last_name LIMIT 6`,
       [term, term],
     ),
-    q(`SELECT sponsor_id, company_name FROM sponsor WHERE company_name LIKE ? ORDER BY company_name LIMIT 4`, [term]),
+    q(`SELECT account_id AS sponsor_id, company_name FROM sponsor WHERE company_name LIKE ? ORDER BY company_name LIMIT 4`, [term]),
   ]);
   return { teams, people, sponsors };
 });

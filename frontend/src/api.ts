@@ -189,9 +189,11 @@ export interface SponsorsData {
     raised: number;
   }[];
   sponsors: {
+    /** The sponsor's account_id: every sponsor is a user account. */
     sponsor_id: number;
     company_name: string;
-    contact_email: string | null;
+    contact_name: string;
+    contact_email: string;
     amount: number;
     signed_date: string | null;
     tier_name: string;
@@ -227,7 +229,7 @@ export interface Report {
 
 export interface SearchResults {
   teams: { team_id: number; team_name: string }[];
-  people: { account_id: number; name: string; role: "competitor" | "judge" | "organizer" | null; team_id: number | null }[];
+  people: { account_id: number; name: string; role: "competitor" | "judge" | "organizer" | "sponsor" | null; team_id: number | null }[];
   sponsors: { sponsor_id: number; company_name: string }[];
 }
 
@@ -241,7 +243,7 @@ export interface RowCounts {
 export interface Directory {
   organizers: { account_id: number; name: string; department: string; position: string | null }[];
   judges: { account_id: number; name: string; affiliation: string; pending: number }[];
-  sponsors: { sponsor_id: number; company_name: string; tier_name: string }[];
+  sponsors: { sponsor_id: number; company_name: string; tier_name: string; contact_name: string }[];
   competitors: { account_id: number; name: string; team_name: string }[];
 }
 
@@ -272,7 +274,9 @@ export interface SponsorPortal {
   sponsor: {
     sponsor_id: number;
     company_name: string;
-    contact_email: string | null;
+    contact_name: string;
+    contact_email: string;
+    contact_phone: string | null;
     amount: number;
     signed_date: string | null;
     tier_id: number;

@@ -19,10 +19,23 @@ Then create the tables and load the data:
 
 ```bash
 npm run db:migrate       # apply drizzle/ migrations
-npm run db:seed          # load ~5,300 rows
+npm run db:seed          # load ~5,400 rows
 ```
 
-All timestamps are stored in UTC. The connection pool (`src/db/index.ts`) sets each session's `time_zone` to `+00:00`, so the server's local time zone (and its daylight-saving gaps) doesn't affect them.
+All timestamps are stored in UTC. The connection pool (`src/db/index.ts`) sets each session's `time_zone` to `+00:00`, so the server's local time zone (and its daylight-saving gaps) doesn't affect them. `schemas/seed.sql` does the same: its dates are written in UTC and the file starts with `SET time_zone = '+00:00'`, so `mysql final_project < schemas/seed.sql` loads the same data whatever zone your server or client is in.
+
+## Schema
+
+Everyone who signs in to the website has one `user_account` row (the supertype). What they do is recorded in a role subtype whose primary key is also a foreign key to `user_account.account_id`:
+
+| Subtype | Extra columns | Notes |
+| --- | --- | --- |
+| `competitor` | school, team, program, year of study | |
+| `organizer` | department, position | |
+| `judge` | sponsor (nullable), job title | `judge.sponsor_id` is the sponsor's `account_id`; null means independent |
+| `sponsor` | tier, company name, amount, signed date | The account is the company's contact person; their name, email and phone live in `user_account` |
+
+`prize.sponsor_id` also points at `sponsor.account_id`. The full ERD, `schema.sql` and `seed.sql` can be read on the website's **Database** page (`#/database`). Migration `drizzle/0001_sponsor_accounts.sql` turned the old standalone sponsor table into this subtype without losing data: each existing sponsor got an account, and judges and prizes were repointed at it.
 
 ## API
 
@@ -58,7 +71,7 @@ All timestamps are stored in UTC. The connection pool (`src/db/index.ts`) sets e
 | `npm run db:generate` / `db:migrate` | Create / apply migration files in `drizzle/` |
 | `npm run db:seed` | Wipe and re-insert all data from `seeds/` |
 | `npm run db:setup` | `db:push` then `db:seed` |
-| `npm run db:export` | Write `schemas/schema.sql` + `schemas/seed.sql` from the Drizzle code (no DB needed) |
+| `npm run db:export` | Write `schemas/schema.sql` + `schemas/seed.sql` from the Drizzle code (no DB needed; dates in UTC) |
 | `npm run db:erd` | Draw a Barker-notation ERD from `schema.ts` into `schemas/erd-barker.{svg,png,md}` |
 | `npm run api` | Start the JSON API on port 3001 (restarts on file changes) |
 | `npm run db:studio` | Open Drizzle Studio |
@@ -110,18 +123,18 @@ LIMIT 10;
 
 | team_name | avg_score | scores_in | penalty_pts | net_score |
 | --- | --- | --- | --- | --- |
-| Agile Assets | 99.3 | 3 | 0 | 99.3 |
-| Blue-Chip Hedgehogs | 96.3 | 4 | 0 | 96.3 |
-| Burn Rate Bandits | 96.0 | 3 | 0 | 96.0 |
-| Quarterly Moguls | 94.5 | 4 | 0 | 94.5 |
-| The Overtime Billers | 94.5 | 4 | 0 | 94.5 |
-| Porter's Five Forces | 94.3 | 4 | 0 | 94.3 |
-| Angel Margins | 94.3 | 4 | 0 | 94.3 |
-| Venture Magnates | 93.8 | 4 | 0 | 93.8 |
-| The Low-Hanging Fruit | 93.3 | 4 | 0 | 93.3 |
-| Offshore Execs | 93.0 | 4 | 0 | 93.0 |
+| Lean Hedgehogs | 99.3 | 3 | 0 | 99.3 |
+| Angel Synergizers | 96.3 | 4 | 0 | 96.3 |
+| Move the Needle | 96.3 | 4 | 0 | 96.3 |
+| Angel Consultants | 94.5 | 4 | 0 | 94.5 |
+| Capitalized Spreadsheets | 94.0 | 3 | 0 | 94.0 |
+| The Value Proposition | 93.5 | 4 | 0 | 93.5 |
+| Solvent Analysts | 93.0 | 4 | 0 | 93.0 |
+| Compound Interest Club | 92.5 | 4 | 0 | 92.5 |
+| Premium Bankers | 92.3 | 4 | 0 | 92.3 |
+| Thought Leaders | 92.3 | 3 | 0 | 92.3 |
 
-The query starts from each preliminary presentation and joins in the team name, the round (filtered to round 1) and every judge's score for that presentation. Penalties are added up per presentation in a subquery *before* the join. Joining the raw `penalty` table directly would repeat each penalty once per judge and inflate the deduction. The `LEFT JOIN` and `COALESCE` keep teams with no penalties and give them 0. None of the top ten teams were penalized: there were 46 penalties in round 1 (244 points in total), and every penalized team fell out of the top ten. So following the rules matters in practice. The `scores_in` column shows that two teams (Agile Assets, currently first, and Burn Rate Bandits) have only three of their four judge scores in. Before publishing the finalist list, the committee should chase the missing scores, since one low score could change their ranking.
+The query starts from each preliminary presentation and joins in the team name, the round (filtered to round 1) and every judge's score for that presentation. Penalties are added up per presentation in a subquery *before* the join. Joining the raw `penalty` table directly would repeat each penalty once per judge and inflate the deduction. The `LEFT JOIN` and `COALESCE` keep teams with no penalties and give them 0. None of the top ten teams were penalized: there were 51 penalties in round 1 (251 points in total), and they decided at least one place. Disruptive Associates averaged 94.3 from the judges, which would have ranked sixth, but a 3-point penalty drops them to 91.3, just outside the top ten. So following the rules matters in practice. The `scores_in` column shows that three teams (Lean Hedgehogs, currently first, Capitalized Spreadsheets and Thought Leaders) have only three of their four judge scores in. Before publishing the finalist list, the committee should chase the missing scores, since one low score could change their ranking. Thought Leaders is tied for ninth, so their missing score decides whether they make the cut.
 
 ### Q2. Are our sponsorship tiers delivering what we promised, and what do sponsors get back?
 
@@ -138,24 +151,24 @@ SELECT st.tier_name,
 FROM sponsor s
 JOIN sponsor_tier st ON st.tier_id = s.tier_id
 LEFT JOIN (SELECT sponsor_id, COUNT(*) AS judges FROM judge GROUP BY sponsor_id) j
-       ON j.sponsor_id = s.sponsor_id
+       ON j.sponsor_id = s.account_id
 LEFT JOIN (SELECT sponsor_id, SUM(cash_value) AS prize_cash FROM prize GROUP BY sponsor_id) pz
-       ON pz.sponsor_id = s.sponsor_id
+       ON pz.sponsor_id = s.account_id
 GROUP BY st.tier_id, st.tier_name, st.min_amount
 ORDER BY st.min_amount DESC;
 ```
 
 | tier_name | sponsors | total_contributed | judge_seats_promised | judges_supplied | prize_cash | pct_back_as_prizes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Platinum | 10 | 502500.00 | 40 | 19 | 12750.00 | 2.5 |
-| Gold | 13 | 251000.00 | 26 | 31 | 37625.00 | 15.0 |
-| Silver | 6 | 49500.00 | 6 | 13 | 11000.00 | 22.2 |
-| Bronze | 18 | 54750.00 | 0 | 32 | 46250.00 | 84.5 |
-| Community | 13 | 46000.00 | 0 | 29 | 44375.00 | 96.5 |
+| Platinum | 11 | 652500.00 | 44 | 17 | 18625.00 | 2.9 |
+| Gold | 12 | 245000.00 | 24 | 33 | 35375.00 | 14.4 |
+| Silver | 11 | 101000.00 | 11 | 18 | 21500.00 | 21.3 |
+| Bronze | 10 | 40500.00 | 0 | 18 | 22125.00 | 54.6 |
+| Community | 16 | 53250.00 | 0 | 40 | 41375.00 | 77.7 |
 
-Each sponsor is joined to its tier, and judges and prize money are each pre-counted per sponsor in their own subquery. Joining `judge` and `prize` directly would multiply the rows: a sponsor with 3 judges and 2 prizes would be counted 6 times. The results are grouped by tier and ordered from most to least expensive. Two findings stand out:
-- **Platinum is under-delivering on judges.** It raised the most money ($502.5K) but supplied only 19 of the 40 judge seats it was promised. The director should follow up with those sponsors, or stop counting on those seats when planning the judging schedule.
-- **Bronze and Community sponsors are mostly paying for their own prizes.** They return 85–97% of what they contribute as prize cash and supply judges without any obligation to. These cheap tiers bring in little net money but a lot of volunteer judging time, which argues for a minimum net contribution or an official judge-seat benefit in the lower tiers.
+Each sponsor is joined to its tier, and judges and prize money are each pre-counted per sponsor in their own subquery. Joining `judge` and `prize` directly would multiply the rows: a sponsor with 3 judges and 2 prizes would be counted 6 times. Because a sponsor is a user account, `judge.sponsor_id` and `prize.sponsor_id` both match `sponsor.account_id`. The results are grouped by tier and ordered from most to least expensive. Two findings stand out:
+- **Platinum is under-delivering on judges.** It raised the most money ($652.5K, more than the other four tiers combined) but supplied only 17 of the 44 judge seats it was promised, fewer than every other tier. The director should follow up with those sponsors, or stop counting on those seats when planning the judging schedule.
+- **Bronze and Community sponsors are mostly paying for their own prizes.** They return 55% and 78% of what they contribute as prize cash, and supply 58 judges between them without any obligation to. Community alone supplies more judges (40) than any other tier. These cheap tiers bring in little net money but a lot of volunteer judging time, which argues for a minimum net contribution or an official judge-seat benefit in the lower tiers.
 
 ### Q3. Which judges are scoring out of line with their panels?
 
@@ -177,7 +190,7 @@ SELECT CONCAT(u.first_name, ' ', u.last_name)   AS judge,
 FROM judge_assignment ja
 JOIN judge j          ON j.account_id = ja.judge_id
 JOIN user_account u   ON u.account_id = j.account_id
-LEFT JOIN sponsor s   ON s.sponsor_id = j.sponsor_id
+LEFT JOIN sponsor s   ON s.account_id = j.sponsor_id
 LEFT JOIN pres_avg pa ON pa.presentation_id = ja.presentation_id
 GROUP BY j.account_id, u.first_name, u.last_name, s.company_name
 HAVING COUNT(ja.score) >= 5
@@ -187,16 +200,16 @@ LIMIT 10;
 
 | judge | affiliation | assigned | pending | avg_given | vs_panel |
 | --- | --- | --- | --- | --- | --- |
-| Yusuf Yilmaz | Summit Mutual | 6 | 1 | 68.8 | -4.6 |
-| Diego Roy | Independent | 6 | 0 | 75.7 | 4.1 |
-| Ben Khan | Union Asset Management | 10 | 0 | 81.0 | 4.0 |
-| Aaliyah Williams | Desjardins de Jardin | 8 | 0 | 72.3 | -3.6 |
-| Dina Ibrahim | Granite Bank | 5 | 0 | 63.6 | -3.5 |
-| Leo Dubois | Independent | 12 | 0 | 75.6 | 3.4 |
-| Ava Shah | Independent | 7 | 0 | 69.9 | -3.4 |
-| Jae Fraser | Bank of Mom & Dad | 7 | 0 | 85.1 | 3.2 |
-| Daniel Lam | Compound Interest Coffee | 10 | 0 | 69.7 | -3.2 |
-| Wei Zhang | Independent | 5 | 0 | 77.8 | 2.8 |
+| Hassan Bose | Scotia-ish Bank | 5 | 0 | 78.2 | 6.5 |
+| Arjun Wong | Rideau Mutual | 5 | 0 | 74.0 | -4.8 |
+| Diego Tremblay | Vanguard of the Galaxy | 6 | 0 | 60.7 | -4.8 |
+| Ana Baker | Union Mutual | 8 | 0 | 74.8 | 4.6 |
+| Kara MacDonald | Deloitte & Delight | 8 | 0 | 70.5 | -4.0 |
+| Kara Johnson | Dominion Group | 5 | 0 | 86.8 | 3.9 |
+| Ethan Smith | Dominion Group | 8 | 1 | 68.6 | -3.9 |
+| Yara Lam | Muskoka Credit Union | 7 | 0 | 72.6 | -3.8 |
+| Zoe Johnson | CIBC (Canadians In Business Casual) | 10 | 0 | 68.3 | -3.6 |
+| Sebastian Tremblay | Beaver Financial | 7 | 1 | 65.2 | -3.4 |
 
 The CTE (`WITH`) first works out the panel average for every presentation. Each judge's individual scores are then compared with that average. This is fairer than looking at a judge's raw average (`avg_given`), because a judge who happened to draw weak teams isn't harsh, just unlucky. Here's how the query works:
 - `vs_panel` is the judge's average gap from their panels. Positive means the judge scores high (lenient), negative means low (harsh).
@@ -206,6 +219,7 @@ The CTE (`WITH`) first works out the panel average for every presentation. Each 
 - `HAVING` drops judges with too few submitted scores to say anything about.
 
 What the results show:
-- **The most out-of-line judge is harsh, and still owes a score:** Yusuf Yilmaz (Summit Mutual) scores 4.6 points below his panels and has one assignment pending. He needs both a calibration talk and a reminder before results are finalized.
-- **The lenient judges are a mix of independent and sponsor judges:** Diego Roy (+4.1, Independent), Ben Khan (+4.0, Union Asset Management), Leo Dubois (+3.4, Independent) and Jae Fraser (+3.2, Bank of Mom & Dad). The two sponsor judges are where the coordinator should review conflict of interest.
-- **Dina Ibrahim is harsh, not unlucky.** Her raw average of 63.6 looks very low, but she is only 3.5 points below her panels, so she's harsh but not far out of line.
+- **The most out-of-line judge is lenient:** Hassan Bose (Scotia-ish Bank) scores 6.5 points above their panels, well clear of everyone else. As a sponsor judge, they are the first conflict-of-interest conversation to have.
+- **All ten are sponsor judges.** None of the 28 independent judges make the list, so sponsor affiliation, not judging in general, is where calibration is needed. Dominion Group has two judges in the top ten pulling in opposite directions (Kara Johnson +3.9, Ethan Smith −3.9).
+- **Raw averages mislead.** Arjun Wong (74.0) and Diego Tremblay (60.7) are equally harsh, both 4.8 below their panels, even though their raw averages are 13 points apart. Diego just drew weaker teams.
+- **Two harsh judges still owe scores:** Ethan Smith and Sebastian Tremblay each have one assignment pending, so they need a reminder as well as a calibration talk before results are finalized.

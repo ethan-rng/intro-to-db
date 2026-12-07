@@ -1,6 +1,6 @@
 import type { userAccount } from "../src/db/schema";
 
-// Accounts 1-8: competitors, 9-11: organizers, 12-15: judges.
+// Accounts 1-8: competitors, 9-11: organizers, 12-15: judges, 16-19: sponsors.
 // passwordHash is a placeholder bcrypt-shaped string, not a real password.
 const HASH = "$2b$10$seedseedseedseedseedseOq8mR0yq3Vt1Hk2QmT5x9cJ7bN4aW6e";
 
@@ -20,4 +20,8 @@ export const userAccountSeed: (typeof userAccount.$inferInsert)[] = [
   { accountId: 13, username: "olopez", email: "omar.lopez@example.com", passwordHash: HASH, firstName: "Omar", lastName: "Lopez" },
   { accountId: 14, username: "hsato", email: "hana.sato@example.com", passwordHash: HASH, firstName: "Hana", lastName: "Sato" },
   { accountId: 15, username: "bwright", email: "ben.wright@example.com", passwordHash: HASH, firstName: "Ben", lastName: "Wright", phone: "416-555-0115" },
+  { accountId: 16, username: "cmartin", email: "allowance@bankofmomanddad.example.com", passwordHash: HASH, firstName: "Claire", lastName: "Martin", phone: "416-555-0116" },
+  { accountId: 17, username: "rdesai", email: "partners@mckinseyandcomfy.example.com", passwordHash: HASH, firstName: "Ravi", lastName: "Desai" },
+  { accountId: 18, username: "mtremblay", email: "community@loonietunes.example.com", passwordHash: HASH, firstName: "Maude", lastName: "Tremblay", phone: "519-555-0118" },
+  { accountId: 19, username: "kobrien", email: "kevin.obrien@toonietrust.example.com", passwordHash: HASH, firstName: "Kevin", lastName: "O'Brien" },
 ];

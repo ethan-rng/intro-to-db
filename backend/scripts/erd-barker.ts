@@ -72,7 +72,8 @@ type Rel = { child: string; parent: string; parentMust?: boolean; route?: Route;
 const RELATIONSHIPS: Record<string, Rel> = {
   "organizer.account_id": { child: "identified by", parent: "registered as" },
   "competitor.account_id": { child: "identified by", parent: "registered as", route: { exit: "top", enter: "left" } },
-  "judge.account_id": { child: "identified by", parent: "registered as", route: { exit: "top", enter: "right" } },
+  "judge.account_id": { child: "identified by", parent: "registered as", route: { exit: "top", enter: "right", enterAt: 0.3 } },
+  "sponsor.account_id": { child: "identified by", parent: "registered as", route: { exit: "top", enter: "right", enterAt: 0.75 } },
   "competitor.school_id": { child: "enrolled at", parent: "attended by" },
   "competitor.team_id": { child: "a member of", parent: "made up of", parentMust: true },
   "organizer.department_id": { child: "assigned to", parent: "staffed by" },

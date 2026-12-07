@@ -24,7 +24,7 @@ function SponsorHome({ id }: { id: number }) {
     <>
       <PageHeader
         title={s.company_name}
-        description={`${s.tier_name} sponsor of the Western International Case Competition 2026${s.signed_date ? `, signed ${date(s.signed_date)}` : ""}. Everything below comes from your sponsor, judge and prize rows.`}
+        description={`${s.tier_name} sponsor of the Western International Case Competition 2026${s.signed_date ? `, signed ${date(s.signed_date)}` : ""}. Signed in as ${s.contact_name} (${s.contact_email}). Everything below comes from your user_account, sponsor, judge and prize rows.`}
       />
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -65,7 +65,7 @@ function SponsorHome({ id }: { id: number }) {
       </section>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card title="Your judges" subtitle="judge rows linked to your sponsor_id" flush>
+        <Card title="Your judges" subtitle="judge rows whose sponsor_id is your account_id" flush>
           <DataTable
             rows={judges}
             rowKey={(j) => j.account_id}

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Award, BarChart3, CalendarClock, ChevronRight, Database, ExternalLink, FileText, Gavel, GraduationCap, Network, Search } from "lucide-react";
-import erdUrl from "../../../backend/schemas/erd-barker.svg?url";
+import { ArrowRight, Award, BarChart3, CalendarClock, ChevronRight, Database, FileCode2, FileText, Gavel, GraduationCap, Network, Search, Sprout } from "lucide-react";
 import { useApi, type Directory, type Overview, type Report, type RowCounts } from "../api";
 import { ReportCard } from "./Reports";
 import { BrandName, Logo } from "../Layout";
@@ -26,7 +25,7 @@ function people(dir: Directory, role: Role): Person[] {
     case "judge":
       return dir.judges.map((j) => ({ id: j.account_id, name: j.name, sub: j.pending ? `${j.affiliation} · ${j.pending} to score` : j.affiliation }));
     case "sponsor":
-      return dir.sponsors.map((s) => ({ id: s.sponsor_id, name: s.company_name, sub: `${s.tier_name} sponsor` }));
+      return dir.sponsors.map((s) => ({ id: s.sponsor_id, name: s.contact_name, sub: `${s.company_name} · ${s.tier_name} sponsor` }));
     case "competitor":
       return dir.competitors.map((c) => ({ id: c.account_id, name: c.name, sub: c.team_name }));
   }
@@ -47,7 +46,7 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
   const rows = useApi<RowCounts>("/rows");
   const [role, setRole] = useState<Role>(initialRole);
   const [q, setQ] = useState("");
-  const [panel, setPanel] = useState<"reports" | "erd" | null>(null);
+  const [panel, setPanel] = useState<"reports" | null>(null);
 
   const all = useMemo(() => (dir.data ? people(dir.data, role) : []), [dir.data, role]);
   const term = q.trim().toLowerCase();
@@ -63,7 +62,13 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
       <header className="flex h-14 items-center gap-2.5 border-b border-line bg-surface px-4 lg:px-8">
         <Logo />
         <BrandName />
-        <span className="ml-auto font-mono text-2xs text-ink-faint">judging console</span>
+        <span className="ml-auto hidden font-mono text-2xs text-ink-faint sm:inline">judging console</span>
+        <a
+          href="#/database"
+          className="ml-4 inline-flex items-center gap-1.5 border border-line-strong px-3 py-1.5 text-[13px] font-medium text-action no-underline transition-colors hover:border-action hover:bg-action-soft max-sm:ml-auto"
+        >
+          <Database className="size-3.5" /> Database
+        </a>
       </header>
 
       <main className="mx-auto grid w-full max-w-[1180px] flex-1 gap-8 px-4 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:px-8 lg:py-16">
@@ -123,9 +128,38 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
 
           <div className="mt-6 max-w-[440px]">
             <div className="mb-2 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">Explore the project</div>
-            <div className="grid grid-cols-3 gap-px border border-line bg-line">
+            <a
+              href="#/database"
+              className="group block border border-action bg-surface no-underline transition-colors hover:bg-action-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+            >
+              <span className="flex items-center gap-3 px-4 pt-3.5">
+                <span className="flex size-9 shrink-0 items-center justify-center bg-action text-white">
+                  <Database className="size-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-ink">Database design</span>
+                  <span className="block text-[12.5px] text-ink-muted">The ERD, the schema and the seed data, in SQL</span>
+                </span>
+                <ArrowRight className="size-4 text-action transition-transform group-hover:translate-x-0.5" />
+              </span>
+              <span className="mt-3 grid grid-cols-3 border-t border-line text-[12px] font-medium text-ink-muted">
+                {[
+                  [Network, "ERD"],
+                  [FileCode2, "schema.sql"],
+                  [Sprout, "seed.sql"],
+                ].map(([Icon, label], i) => {
+                  const I = Icon as typeof Network;
+                  return (
+                    <span key={label as string} className={`flex items-center justify-center gap-1.5 py-2 ${i ? "border-l border-line" : ""}`}>
+                      <I className="size-3.5 text-action" />
+                      <span className={i ? "font-mono" : ""}>{label as string}</span>
+                    </span>
+                  );
+                })}
+              </span>
+            </a>
+            <div className="mt-px grid grid-cols-2 gap-px border border-t-0 border-line bg-line">
               <ExploreButton icon={BarChart3} label="Managerial questions" onClick={() => setPanel("reports")} />
-              <ExploreButton icon={Network} label="ERD" onClick={() => setPanel("erd")} />
               <ExploreButton icon={FileText} label="The case" href="/assets/case.pdf" />
             </div>
           </div>
@@ -181,7 +215,7 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && shown.length === 1 && signIn(role, shown[0]!.id)}
-                placeholder={role === "competitor" ? "Search by name or team" : role === "sponsor" ? "Search by company or tier" : "Search by name"}
+                placeholder={role === "competitor" ? "Search by name or team" : role === "sponsor" ? "Search by name, company or tier" : "Search by name"}
                 className="h-10 w-full border border-line-strong bg-surface pl-9 pr-3 text-[14px] text-ink placeholder:text-ink-faint focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
               />
             </label>
@@ -233,20 +267,6 @@ export function SignIn({ initialRole = "organizer" }: { initialRole?: Role }) {
         subtitle="Three questions event leadership would ask, each answered by a SQL query (backend/queries/*.sql) run live against MySQL."
       >
         <ReportsList />
-      </Drawer>
-      <Drawer
-        wide
-        open={panel === "erd"}
-        onClose={() => setPanel(null)}
-        title="Entity relationship diagram"
-        subtitle="Barker notation, drawn from backend/src/db/schema.ts and redrawn on every push to main."
-      >
-        <a href={erdUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-action">
-          Open full size <ExternalLink className="size-3.5" />
-        </a>
-        <div className="overflow-auto border border-line bg-white">
-          <img src={erdUrl} alt="Entity relationship diagram of the competition database" className="block w-full min-w-[900px]" />
-        </div>
       </Drawer>
     </div>
   );
