@@ -192,8 +192,8 @@ const PAD = 12;
 const HEADER = 30; // name band height
 const NEST = 16; // supertype padding around subtypes
 
-const display = (col: string) => col.replace(/_/g, " ");
-const entityName = (t: string) => t.replace(/_/g, " ").toUpperCase();
+const display = (col: string) => col; // keep underscores, as in the schema
+const entityName = (t: string) => t.toUpperCase();
 
 type Attr = { sym: "#" | "*" | "o"; text: string };
 function attributes(t: Config): Attr[] {
