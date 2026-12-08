@@ -166,6 +166,16 @@ route("GET", "/api/presentations/:id", async ({ params }) => {
   return { presentation, assignments, penalties };
 });
 
+// Distinct penalties already issued, most used first: the presets offered when adding one.
+route("GET", "/api/penalty-types", async () =>
+  q(`
+    SELECT reason, points_deducted, COUNT(*) AS uses
+    FROM penalty
+    GROUP BY reason, points_deducted
+    ORDER BY uses DESC, reason
+    LIMIT 24`),
+);
+
 route("POST", "/api/presentations/:id/penalties", async ({ params, body }) => {
   const id = intParam(params[0], "id");
   const reason = String(body.reason ?? "").trim();

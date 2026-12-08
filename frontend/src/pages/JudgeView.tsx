@@ -112,6 +112,7 @@ function QueueCard({ a, onSaved }: { a: Assignment; onSaved: () => void }) {
           onSaved();
         } catch (x) {
           setErr((x as Error).message);
+        } finally {
           setSaving(false);
         }
       }}

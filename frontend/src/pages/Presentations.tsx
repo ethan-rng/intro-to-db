@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { del, post, useApi, type PresentationDetail, type PresentationRow, type Round } from "../api";
+import { del, post, useApi, type PenaltyType, type PresentationDetail, type PresentationRow, type Round } from "../api";
 import { navigate } from "../router";
 import { Badge, Button, Card, DataTable, Drawer, ErrorBox, Loading, Meter, PageHeader, Segmented, Stat, inputClass, num, time } from "../ui";
 import { ScoreCell, ScoreEntry } from "./shared";
@@ -67,12 +67,27 @@ export function Presentations({ id }: { id: number | null }) {
 
 function PresentationDrawer({ id, onChanged }: { id: number | null; onChanged: () => void }) {
   const { data, error, reload } = useApi<PresentationDetail>(id ? `/presentations/${id}` : null);
+  const types = useApi<PenaltyType[]>(id ? "/penalty-types" : null);
+  const [preset, setPreset] = useState<number | "new">("new");
   const [reason, setReason] = useState("");
   const [points, setPoints] = useState("5");
   const [busy, setBusy] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
   const refresh = () => {
     reload();
     onChanged();
+  };
+  const choose = (k: number | "new") => {
+    setPreset(k);
+    setAddError(null);
+    if (k === "new") {
+      setReason("");
+      setPoints("5");
+    } else {
+      const t = types.data![k];
+      setReason(t.reason);
+      setPoints(String(t.points_deducted));
+    }
   };
   const p = data?.presentation;
   const show = data && p && p.presentation_id === id;
@@ -151,25 +166,58 @@ function PresentationDrawer({ id, onChanged }: { id: number | null; onChanged: (
               ]}
             />
             <form
-              className="flex flex-wrap items-center gap-2 border-t border-line-soft px-4 py-3"
+              className="space-y-3 border-t border-line-soft px-4 py-3"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!reason.trim()) return;
                 setBusy(true);
+                setAddError(null);
                 try {
-                  await post(`/presentations/${p.presentation_id}/penalties`, { reason, points: Number(points) });
-                  setReason("");
+                  await post(`/presentations/${p.presentation_id}/penalties`, { reason: reason.trim(), points: Number(points) });
+                  choose("new");
                   refresh();
+                  types.reload();
+                } catch (err) {
+                  setAddError((err as Error).message);
                 } finally {
                   setBusy(false);
                 }
               }}
             >
-              <input placeholder="Reason, e.g. Exceeded time limit" value={reason} onChange={(e) => setReason(e.target.value)} className={`${inputClass} min-w-0 flex-1`} />
-              <input aria-label="Points" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} className={`${inputClass} w-16`} />
-              <Button type="submit" disabled={busy || !reason.trim() || !/^[1-9]\d*$/.test(points)}>
-                <Plus className="size-3.5" /> Add penalty
-              </Button>
+              <div>
+                <div className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-ink-faint">Add a penalty</div>
+                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Penalty type">
+                  {(types.data ?? []).map((t, k) => (
+                    <PenaltyChip key={`${t.reason}|${t.points_deducted}`} selected={preset === k} onClick={() => choose(k)}>
+                      {t.reason} <span className={preset === k ? "text-white/80" : "text-bad"}>−{t.points_deducted}</span>
+                    </PenaltyChip>
+                  ))}
+                  <PenaltyChip selected={preset === "new"} onClick={() => choose("new")}>
+                    <Plus className="size-3" /> New penalty
+                  </PenaltyChip>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {preset === "new" ? (
+                  <>
+                    <input
+                      placeholder="Reason, e.g. Exceeded time limit"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      className={`${inputClass} min-w-0 flex-1`}
+                    />
+                    <input aria-label="Points" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} className={`${inputClass} w-16`} />
+                  </>
+                ) : (
+                  <span className="min-w-0 flex-1 text-[13px] text-ink-muted">
+                    {reason} · <span className="text-bad">−{points}</span>
+                  </span>
+                )}
+                <Button type="submit" disabled={busy || !reason.trim() || !/^[1-9]\d*$/.test(points)}>
+                  <Plus className="size-3.5" /> {busy ? "Adding…" : "Add penalty"}
+                </Button>
+              </div>
+              {addError && <div className="text-[13px] text-bad">{addError}</div>}
             </form>
           </Card>
 
@@ -179,5 +227,21 @@ function PresentationDrawer({ id, onChanged }: { id: number | null; onChanged: (
         </>
       )}
     </Drawer>
+  );
+}
+
+function PenaltyChip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onClick}
+      className={`inline-flex items-center gap-1 border px-2 py-1 text-[12px] font-medium transition-colors ${
+        selected ? "border-action bg-action text-white" : "border-line-strong bg-surface text-ink hover:bg-sunken"
+      }`}
+    >
+      {children}
+    </button>
   );
 }

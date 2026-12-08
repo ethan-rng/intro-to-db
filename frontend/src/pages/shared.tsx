@@ -32,7 +32,7 @@ export function ScoreEntry({ assignmentId, onSaved }: { assignmentId: number; on
       <input aria-label="Score" inputMode="numeric" placeholder="0–100" value={score} onChange={(e) => setScore(e.target.value)} className={`${inputClass} w-16`} />
       <input aria-label="Comment" placeholder="Comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} className={`${inputClass} min-w-[110px] flex-1`} />
       <Button type="submit" variant="primary" disabled={saving || !score}>
-        <Check className="size-3.5" /> Submit
+        <Check className="size-3.5" /> {saving ? "Saving…" : "Submit"}
       </Button>
       {error && <span className="text-xs text-bad">{error}</span>}
     </form>

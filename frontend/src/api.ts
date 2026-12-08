@@ -5,10 +5,18 @@ import { useCallback, useEffect, useState } from "react";
 // ---------------------------------------------------------------------------
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      // Never leave a button spinning forever if the API or database stalls.
+      signal: AbortSignal.timeout(20_000),
+      cache: "no-store",
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch (e) {
+    throw new Error((e as Error).name === "TimeoutError" ? "The server took too long to respond. Please try again." : (e as Error).message);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as { error?: string }).error ?? res.statusText);
   return data as T;
@@ -116,6 +124,12 @@ export interface Penalty {
   penalty_id: number;
   reason: string;
   points_deducted: number;
+}
+
+export interface PenaltyType {
+  reason: string;
+  points_deducted: number;
+  uses: number;
 }
 
 export interface PresentationDetail {

@@ -73,11 +73,11 @@ jobs:
           id=$(find_id)
           if [ -z "$id" ]; then
             echo "Creating Hyperdrive config $HYPERDRIVE_NAME"
-            npx wrangler hyperdrive create "$HYPERDRIVE_NAME" --connection-string="$DATABASE_URL" >/dev/null
+            npx wrangler hyperdrive create "$HYPERDRIVE_NAME" --connection-string="$DATABASE_URL" --caching-disabled >/dev/null
             id=$(find_id)
           else
             echo "Updating Hyperdrive config $HYPERDRIVE_NAME ($id)"
-            npx wrangler hyperdrive update "$id" --connection-string="$DATABASE_URL" >/dev/null
+            npx wrangler hyperdrive update "$id" --connection-string="$DATABASE_URL" --caching-disabled >/dev/null
           fi
           [ -n "$id" ] || { echo "::error::Could not find or create Hyperdrive config"; exit 1; }
           sed -i "s/00000000000000000000000000000000/$id/" wrangler.jsonc
