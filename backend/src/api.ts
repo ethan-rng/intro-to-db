@@ -137,7 +137,7 @@ route("GET", "/api/presentations", async ({ query }) => {
     `${PRESENTATION_ROWS}
      WHERE (? IS NULL OR r.round_id = ?) AND (? IS NULL OR t.team_name LIKE ?)
      ${PRESENTATION_GROUP}
-     ORDER BY r.round_number DESC, net_score IS NULL, net_score DESC
+     ORDER BY r.round_number DESC, net_score DESC
      LIMIT 400`,
     [round, round, search, search],
   );
