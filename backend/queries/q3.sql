@@ -19,5 +19,5 @@ LEFT JOIN sponsor s   ON s.account_id = j.sponsor_id
 LEFT JOIN panel pa    ON pa.presentation_id = ja.presentation_id AND pa.n > 1
 GROUP BY j.account_id, u.first_name, u.last_name, s.company_name
 HAVING COUNT(ja.score) >= 5
-ORDER BY ABS(harshness_rating) DESC
+ORDER BY ABS(AVG(ja.score - (pa.total - ja.score) / (pa.n - 1))) DESC
 LIMIT 10;
