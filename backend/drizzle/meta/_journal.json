@@ -15,6 +15,27 @@
       "when": 1796600166983,
       "tag": "0001_sponsor_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796769100275,
+      "tag": "0002_case_constraints",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796769142243,
+      "tag": "0003_case_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796770124691,
+      "tag": "0004_account_type",
+      "breakpoints": true
     }
   ]
 }

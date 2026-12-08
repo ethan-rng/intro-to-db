@@ -12,7 +12,7 @@ export function Judges({ id }: { id: number | null }) {
     <>
       <PageHeader
         title="Judges"
-        description="Judges are user accounts, either independent or sent by a sponsor. “vs panel” is how far a judge's scores sit from the other judges on the same presentations."
+        description="Judges are user accounts, either independent or sent by a sponsor. “vs panel” is the judge's harshness rating: their average gap from their co-panelists on the same presentations (their own score left out). Team results subtract it from each of the judge's raw scores."
       />
       <Card
         flush

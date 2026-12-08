@@ -18,7 +18,7 @@ export function Presentations({ id }: { id: number | null }) {
     <>
       <PageHeader
         title="Presentations"
-        description="Each presentation is one team presenting in one round and room. Open one to see its judge assignments, enter pending scores and manage penalties."
+        description="Each presentation is one team presenting in one round and room. Net = the harshness-adjusted judges' average minus penalties; the raw average is kept alongside. Open one to see its judge assignments, enter pending scores and manage penalties."
       />
       <Card
         flush
@@ -52,7 +52,8 @@ export function Presentations({ id }: { id: number | null }) {
               { key: "round_name", label: "Round", render: (r) => <Badge tone={r.round_number > 1 ? "brand" : "neutral"}>{r.round_name}</Badge> },
               { key: "room", label: "Room", render: (r) => <span className="text-ink-muted">{r.room}</span> },
               { key: "scored", label: "Scores", render: (r) => <Meter value={r.scored} max={r.judges} tone={r.scored === r.judges ? "green" : "accent"} /> },
-              { key: "avg_score", label: "Avg", align: "right", render: (r) => num(r.avg_score, 1) },
+              { key: "avg_score", label: "Raw avg", align: "right", render: (r) => <span className="text-ink-muted">{num(r.avg_score, 1)}</span> },
+              { key: "adj_score", label: "Adjusted", align: "right", render: (r) => num(r.adj_score, 1) },
               { key: "penalty_pts", label: "Penalty", align: "right", render: (r) => (r.penalty_pts ? <span className="text-bad">−{r.penalty_pts}</span> : "—") },
               { key: "net_score", label: "Net", align: "right", render: (r) => <span className="font-semibold">{num(r.net_score, 1)}</span> },
             ]}
@@ -104,7 +105,7 @@ function PresentationDrawer({ id, onChanged }: { id: number | null; onChanged: (
       {show && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label="Avg score" value={num(p.avg_score, 1)} />
+            <Stat label="Adjusted avg" value={num(p.adj_score, 1)} sub={`raw ${num(p.avg_score, 1)}`} />
             <Stat label="Scores in" value={`${p.scored}/${p.judges}`} />
             <Stat label="Penalties" value={p.penalty_pts ? `−${p.penalty_pts}` : "0"} />
             <Stat label="Net score" value={num(p.net_score, 1)} accent />

@@ -65,8 +65,12 @@ export interface PresentationRow {
   room: string;
   judges: number;
   scored: number;
+  /** Raw judges' average, kept for redundancy. */
   avg_score: number | null;
+  /** Average after removing each judge's harshness rating (raw - harshness). */
+  adj_score: number | null;
   penalty_pts: number;
+  /** adj_score - penalty_pts: ranks teams and decides advancement. */
   net_score: number | null;
 }
 

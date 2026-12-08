@@ -33,7 +33,8 @@ export function Overview() {
               { key: "team_name", label: "Team", render: (r) => <span className="font-medium">{r.team_name}</span> },
               { key: "room", label: "Room", render: (r) => <span className="text-ink-muted">{r.room}</span> },
               { key: "scored", label: "Scores", render: (r) => <Meter value={r.scored} max={r.judges} /> },
-              { key: "avg_score", label: "Avg", align: "right", render: (r) => num(r.avg_score, 1) },
+              { key: "avg_score", label: "Raw avg", align: "right", render: (r) => <span className="text-ink-muted">{num(r.avg_score, 1)}</span> },
+              { key: "adj_score", label: "Adjusted", align: "right", render: (r) => num(r.adj_score, 1) },
               { key: "penalty_pts", label: "Penalty", align: "right", render: (r) => (r.penalty_pts ? <span className="text-bad">−{r.penalty_pts}</span> : "—") },
               { key: "net_score", label: "Net", align: "right", render: (r) => <span className="font-semibold">{num(r.net_score, 1)}</span> },
             ]}

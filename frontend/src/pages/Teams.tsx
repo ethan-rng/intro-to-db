@@ -93,7 +93,8 @@ function TeamDrawer({ id }: { id: number | null }) {
                 { key: "round_name", label: "Round", render: (p) => <Badge tone={p.round_number > 1 ? "brand" : "neutral"}>{p.round_name}</Badge> },
                 { key: "room", label: "Room" },
                 { key: "scored", label: "Scores", render: (p) => <Meter value={p.scored} max={p.judges} /> },
-                { key: "avg_score", label: "Avg", align: "right", render: (p) => num(p.avg_score, 1) },
+                { key: "avg_score", label: "Raw avg", align: "right", render: (p) => <span className="text-ink-muted">{num(p.avg_score, 1)}</span> },
+                { key: "adj_score", label: "Adjusted", align: "right", render: (p) => num(p.adj_score, 1) },
                 { key: "net_score", label: "Net", align: "right", render: (p) => <span className="font-semibold">{num(p.net_score, 1)}</span> },
               ]}
             />

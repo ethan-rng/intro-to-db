@@ -250,7 +250,8 @@ function RoundCard({ p, d }: { p: RankedPresentation; d: CompetitorPortal }) {
             {p.scored < p.judges && <span className="text-xs text-ink-muted">+ {p.judges - p.scored} pending</span>}
             <span className="text-ink-faint">→</span>
             <span>
-              average <b className="tabular">{num(p.avg_score, 1)}</b>
+              adjusted average <b className="tabular">{num(p.adj_score, 1)}</b>
+              <span className="ml-1 text-xs text-ink-faint">(raw {num(p.avg_score, 1)})</span>
             </span>
             <Minus className="size-3.5 text-ink-faint" />
             <span className={p.penalty_pts ? "text-bad" : ""}>

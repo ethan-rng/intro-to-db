@@ -7,7 +7,8 @@ CREATE TABLE `competitor` (
 	`team_id` int NOT NULL,
 	`program` varchar(100),
 	`year_of_study` int,
-	CONSTRAINT `competitor_account_id` PRIMARY KEY(`account_id`)
+	CONSTRAINT `competitor_account_id` PRIMARY KEY(`account_id`),
+	CONSTRAINT `year_of_study_range` CHECK(`competitor`.`year_of_study` BETWEEN 1 AND 6)
 );
 
 CREATE TABLE `department` (
@@ -34,7 +35,8 @@ CREATE TABLE `judge_assignment` (
 	`submitted_at` timestamp,
 	CONSTRAINT `judge_assignment_assignment_id` PRIMARY KEY(`assignment_id`),
 	CONSTRAINT `judge_once_per_presentation` UNIQUE(`judge_id`,`presentation_id`),
-	CONSTRAINT `score_range` CHECK(`judge_assignment`.`score` between 0 and 100)
+	CONSTRAINT `score_range` CHECK(`judge_assignment`.`score` between 0 and 100),
+	CONSTRAINT `submission_complete` CHECK((`judge_assignment`.`score` IS NULL AND `judge_assignment`.`submitted_at` IS NULL AND `judge_assignment`.`comment` IS NULL) OR (`judge_assignment`.`score` IS NOT NULL AND `judge_assignment`.`submitted_at` IS NOT NULL))
 );
 
 CREATE TABLE `organizer` (
@@ -69,7 +71,10 @@ CREATE TABLE `prize` (
 	`prize_name` varchar(100) NOT NULL,
 	`placement` int,
 	`cash_value` decimal(10,2),
-	CONSTRAINT `prize_prize_id` PRIMARY KEY(`prize_id`)
+	CONSTRAINT `prize_prize_id` PRIMARY KEY(`prize_id`),
+	CONSTRAINT `prize_placement_once` UNIQUE(`placement`),
+	CONSTRAINT `prize_placement_podium` CHECK(`prize`.`placement` IN (1, 2, 3)),
+	CONSTRAINT `prize_cash_nonnegative` CHECK(`prize`.`cash_value` >= 0)
 );
 
 CREATE TABLE `room` (
@@ -77,7 +82,9 @@ CREATE TABLE `room` (
 	`building` varchar(100) NOT NULL,
 	`room_number` varchar(20) NOT NULL,
 	`capacity` int,
-	CONSTRAINT `room_room_id` PRIMARY KEY(`room_id`)
+	CONSTRAINT `room_room_id` PRIMARY KEY(`room_id`),
+	CONSTRAINT `room_building_number` UNIQUE(`building`,`room_number`),
+	CONSTRAINT `room_capacity_positive` CHECK(`room`.`capacity` > 0)
 );
 
 CREATE TABLE `round` (
@@ -88,7 +95,8 @@ CREATE TABLE `round` (
 	`end_time` timestamp NOT NULL,
 	CONSTRAINT `round_round_id` PRIMARY KEY(`round_id`),
 	CONSTRAINT `round_round_number_unique` UNIQUE(`round_number`),
-	CONSTRAINT `round_time_order` CHECK(`round`.`end_time` > `round`.`start_time`)
+	CONSTRAINT `round_time_order` CHECK(`round`.`end_time` > `round`.`start_time`),
+	CONSTRAINT `round_number_positive` CHECK(`round`.`round_number` >= 1)
 );
 
 CREATE TABLE `school` (
@@ -115,7 +123,8 @@ CREATE TABLE `sponsor` (
 	`company_name` varchar(200) NOT NULL,
 	`amount` decimal(10,2) NOT NULL,
 	`signed_date` date,
-	CONSTRAINT `sponsor_account_id` PRIMARY KEY(`account_id`)
+	CONSTRAINT `sponsor_account_id` PRIMARY KEY(`account_id`),
+	CONSTRAINT `sponsor_amount_positive` CHECK(`sponsor`.`amount` > 0)
 );
 
 CREATE TABLE `sponsor_tier` (
@@ -125,7 +134,9 @@ CREATE TABLE `sponsor_tier` (
 	`booth_included` boolean NOT NULL DEFAULT false,
 	`judge_seats` int NOT NULL DEFAULT 0,
 	CONSTRAINT `sponsor_tier_tier_id` PRIMARY KEY(`tier_id`),
-	CONSTRAINT `sponsor_tier_tier_name_unique` UNIQUE(`tier_name`)
+	CONSTRAINT `sponsor_tier_tier_name_unique` UNIQUE(`tier_name`),
+	CONSTRAINT `tier_min_nonnegative` CHECK(`sponsor_tier`.`min_amount` >= 0),
+	CONSTRAINT `tier_seats_nonnegative` CHECK(`sponsor_tier`.`judge_seats` >= 0)
 );
 
 CREATE TABLE `team` (
@@ -145,9 +156,12 @@ CREATE TABLE `user_account` (
 	`phone` varchar(20),
 	`created_at` timestamp NOT NULL DEFAULT (now()),
 	`last_login` timestamp,
+	`account_type` enum('competitor','judge','organizer','sponsor') NOT NULL,
 	CONSTRAINT `user_account_account_id` PRIMARY KEY(`account_id`),
 	CONSTRAINT `user_account_username_unique` UNIQUE(`username`),
-	CONSTRAINT `user_account_email_unique` UNIQUE(`email`)
+	CONSTRAINT `user_account_email_unique` UNIQUE(`email`),
+	CONSTRAINT `email_format` CHECK(`user_account`.`email` LIKE '%_@_%._%'),
+	CONSTRAINT `login_after_creation` CHECK(`user_account`.`last_login` IS NULL OR `user_account`.`last_login` >= `user_account`.`created_at`)
 );
 
 ALTER TABLE `competitor` ADD CONSTRAINT `competitor_account_id_user_account_account_id_fk` FOREIGN KEY (`account_id`) REFERENCES `user_account`(`account_id`) ON DELETE cascade ON UPDATE no action;
@@ -169,3 +183,162 @@ ALTER TABLE `shift` ADD CONSTRAINT `shift_organizer_id_organizer_account_id_fk` 
 ALTER TABLE `shift` ADD CONSTRAINT `shift_room_id_room_room_id_fk` FOREIGN KEY (`room_id`) REFERENCES `room`(`room_id`) ON DELETE no action ON UPDATE no action;
 ALTER TABLE `sponsor` ADD CONSTRAINT `sponsor_account_id_user_account_account_id_fk` FOREIGN KEY (`account_id`) REFERENCES `user_account`(`account_id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `sponsor` ADD CONSTRAINT `sponsor_tier_id_sponsor_tier_tier_id_fk` FOREIGN KEY (`tier_id`) REFERENCES `sponsor_tier`(`tier_id`) ON DELETE no action ON UPDATE no action;
+
+-- Triggers (from drizzle/*.sql)
+DELIMITER $$
+
+-- Business rules from the case that span tables, so a CHECK constraint cannot hold them.
+-- Note: MySQL does not fire triggers for foreign-key cascades, so deleting a user account
+-- (which cascades to its competitor row) or a team (which cascades to its presentations)
+-- is not stopped here.
+
+-- Every team must have at least one competitor: the last member can't be removed or moved.
+DROP TRIGGER IF EXISTS `team_keeps_competitor_delete`$$
+CREATE TRIGGER `team_keeps_competitor_delete` BEFORE DELETE ON `competitor` FOR EACH ROW
+BEGIN
+  IF (SELECT COUNT(*) FROM `competitor` WHERE `team_id` = OLD.`team_id`) <= 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Every team must have at least one competitor';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `team_keeps_competitor_update`$$
+CREATE TRIGGER `team_keeps_competitor_update` BEFORE UPDATE ON `competitor` FOR EACH ROW
+BEGIN
+  IF NEW.`team_id` <> OLD.`team_id`
+     AND (SELECT COUNT(*) FROM `competitor` WHERE `team_id` = OLD.`team_id`) <= 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Every team must have at least one competitor';
+  END IF;
+END$$
+-- Every round contains at least one presentation.
+DROP TRIGGER IF EXISTS `round_keeps_presentation_delete`$$
+CREATE TRIGGER `round_keeps_presentation_delete` BEFORE DELETE ON `presentation` FOR EACH ROW
+BEGIN
+  IF (SELECT COUNT(*) FROM `presentation` WHERE `round_id` = OLD.`round_id`) <= 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Every round must contain at least one presentation';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `round_keeps_presentation_update`$$
+CREATE TRIGGER `round_keeps_presentation_update` BEFORE UPDATE ON `presentation` FOR EACH ROW
+BEGIN
+  IF NEW.`round_id` <> OLD.`round_id`
+     AND (SELECT COUNT(*) FROM `presentation` WHERE `round_id` = OLD.`round_id`) <= 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Every round must contain at least one presentation';
+  END IF;
+END$$
+-- A sponsor's contribution must meet the minimum of the tier it is classified in.
+DROP TRIGGER IF EXISTS `sponsor_amount_meets_tier_insert`$$
+CREATE TRIGGER `sponsor_amount_meets_tier_insert` BEFORE INSERT ON `sponsor` FOR EACH ROW
+BEGIN
+  IF NEW.`amount` < (SELECT `min_amount` FROM `sponsor_tier` WHERE `tier_id` = NEW.`tier_id`) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Sponsor amount is below its tier minimum';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `sponsor_amount_meets_tier_update`$$
+CREATE TRIGGER `sponsor_amount_meets_tier_update` BEFORE UPDATE ON `sponsor` FOR EACH ROW
+BEGIN
+  IF NEW.`amount` < (SELECT `min_amount` FROM `sponsor_tier` WHERE `tier_id` = NEW.`tier_id`) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Sponsor amount is below its tier minimum';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `tier_minimum_keeps_sponsors`$$
+CREATE TRIGGER `tier_minimum_keeps_sponsors` BEFORE UPDATE ON `sponsor_tier` FOR EACH ROW
+BEGIN
+  IF NEW.`min_amount` > OLD.`min_amount` AND EXISTS (
+       SELECT 1 FROM `sponsor` WHERE `tier_id` = NEW.`tier_id` AND `amount` < NEW.`min_amount`) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A sponsor in this tier contributed less than the new minimum';
+  END IF;
+END$$
+-- Placed (first/second/third) prizes are decided by final scores, so only a team that
+-- presented in the final round can win one.
+DROP TRIGGER IF EXISTS `prize_placed_to_finalist_insert`$$
+CREATE TRIGGER `prize_placed_to_finalist_insert` BEFORE INSERT ON `prize` FOR EACH ROW
+BEGIN
+  IF NEW.`placement` IS NOT NULL AND NEW.`winning_team_id` IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM `presentation` p JOIN `round` r ON r.`round_id` = p.`round_id`
+       WHERE p.`team_id` = NEW.`winning_team_id`
+         AND r.`round_number` = (SELECT MAX(`round_number`) FROM `round`)) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Placed prizes can only be won by a finalist';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `prize_placed_to_finalist_update`$$
+CREATE TRIGGER `prize_placed_to_finalist_update` BEFORE UPDATE ON `prize` FOR EACH ROW
+BEGIN
+  IF NEW.`placement` IS NOT NULL AND NEW.`winning_team_id` IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM `presentation` p JOIN `round` r ON r.`round_id` = p.`round_id`
+       WHERE p.`team_id` = NEW.`winning_team_id`
+         AND r.`round_number` = (SELECT MAX(`round_number`) FROM `round`)) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Placed prizes can only be won by a finalist';
+  END IF;
+END$$
+
+-- A role record can only belong to an account of that type. With account_type holding one
+-- value, an account can never have two role records.
+DROP TRIGGER IF EXISTS `competitor_matches_account_type_insert`$$
+CREATE TRIGGER `competitor_matches_account_type_insert` BEFORE INSERT ON `competitor` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'competitor' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not competitor';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `competitor_matches_account_type_update`$$
+CREATE TRIGGER `competitor_matches_account_type_update` BEFORE UPDATE ON `competitor` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'competitor' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not competitor';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `judge_matches_account_type_insert`$$
+CREATE TRIGGER `judge_matches_account_type_insert` BEFORE INSERT ON `judge` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'judge' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not judge';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `judge_matches_account_type_update`$$
+CREATE TRIGGER `judge_matches_account_type_update` BEFORE UPDATE ON `judge` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'judge' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not judge';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `organizer_matches_account_type_insert`$$
+CREATE TRIGGER `organizer_matches_account_type_insert` BEFORE INSERT ON `organizer` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'organizer' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not organizer';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `organizer_matches_account_type_update`$$
+CREATE TRIGGER `organizer_matches_account_type_update` BEFORE UPDATE ON `organizer` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'organizer' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not organizer';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `sponsor_matches_account_type_insert`$$
+CREATE TRIGGER `sponsor_matches_account_type_insert` BEFORE INSERT ON `sponsor` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'sponsor' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not sponsor';
+  END IF;
+END$$
+DROP TRIGGER IF EXISTS `sponsor_matches_account_type_update`$$
+CREATE TRIGGER `sponsor_matches_account_type_update` BEFORE UPDATE ON `sponsor` FOR EACH ROW
+BEGIN
+  IF (SELECT `account_type` FROM `user_account` WHERE `account_id` = NEW.`account_id`) <> 'sponsor' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This account''s account_type is not sponsor';
+  END IF;
+END$$
+-- An account's type can't change while it still has a role record of the old type.
+DROP TRIGGER IF EXISTS `account_type_locked_by_role`$$
+CREATE TRIGGER `account_type_locked_by_role` BEFORE UPDATE ON `user_account` FOR EACH ROW
+BEGIN
+  IF NEW.`account_type` <> OLD.`account_type` AND (
+       EXISTS (SELECT 1 FROM `competitor` WHERE `account_id` = OLD.`account_id`)
+    OR EXISTS (SELECT 1 FROM `judge`      WHERE `account_id` = OLD.`account_id`)
+    OR EXISTS (SELECT 1 FROM `organizer`  WHERE `account_id` = OLD.`account_id`)
+    OR EXISTS (SELECT 1 FROM `sponsor`    WHERE `account_id` = OLD.`account_id`)) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Remove the account''s role record before changing its account_type';
+  END IF;
+END$$
+
+DELIMITER ;

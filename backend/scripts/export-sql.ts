@@ -5,7 +5,7 @@
  * No database connection needed. Run with: npm run db:export
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/mysql2";
 import { format } from "mysql2";
 import * as schema from "../src/db/schema";
@@ -20,30 +20,86 @@ const header = (what: string) =>
 // 1. DDL via drizzle-kit (diff of the schema against an empty database).
 const ddl = execFileSync(
   "npx",
-  ["drizzle-kit", "export", "--dialect", "mysql", "--schema", "./src/db/schema.ts"],
+  [
+    "drizzle-kit",
+    "export",
+    "--dialect",
+    "mysql",
+    "--schema",
+    "./src/db/schema.ts",
+  ],
   { encoding: "utf8" },
 );
 // drizzle-kit prints a "Reading schema files" banner first; keep only the SQL.
 const ddlSql = ddl.slice(ddl.search(/^(CREATE|ALTER)\b/m)).trim();
-writeFileSync(`${OUT}/schema.sql`, header("Schema for src/db/schema.ts") + ddlSql + "\n");
+
+// drizzle-kit only knows tables, keys and CHECKs. The cross-table rules live as triggers in
+// hand-written migrations, so append those too, wrapped in DELIMITER for the mysql client.
+const triggerSql = readdirSync("drizzle")
+  .filter(
+    (f) =>
+      f.endsWith(".sql") &&
+      /CREATE TRIGGER/i.test(readFileSync(`drizzle/${f}`, "utf8")),
+  )
+  .sort()
+  // Keep only the trigger statements (with their comments): a migration may also hold
+  // ALTER/UPDATE steps that the CREATE TABLE statements above already cover.
+  .map((f) =>
+    readFileSync(`drizzle/${f}`, "utf8")
+      .split("--> statement-breakpoint")
+      .filter((stmt) => /\b(CREATE|DROP) TRIGGER\b/i.test(stmt))
+      .map((stmt) =>
+        stmt
+          .trim()
+          .replace(/END;$/, () => "END$$")
+          .replace(
+            /(DROP TRIGGER IF EXISTS `[^`]+`);$/,
+            (_, drop: string) => `${drop}$$`,
+          ),
+      )
+      .join("\n"),
+  )
+  .join("\n\n");
+writeFileSync(
+  `${OUT}/schema.sql`,
+  header("Schema for src/db/schema.ts") +
+    ddlSql +
+    (triggerSql
+      ? `\n\n-- Triggers (from drizzle/*.sql)\nDELIMITER $$\n\n${triggerSql}\n\nDELIMITER ;`
+      : "") +
+    "\n",
+);
 
 // 2. Seed INSERTs: build each query with Drizzle, then inline the params.
 // Dates are written in UTC ("Z"), whatever zone this machine is in, and the file
 // sets the session to UTC so MySQL reads them back unchanged. Writing them in
 // local time made the file depend on where it was exported, and times that fell
 // in a daylight-saving gap (e.g. 2026-03-08 02:30 Eastern) were rejected.
-const formatUtc = format as (sql: string, values: unknown, stringifyObjects: boolean, timezone: string) => string;
+const formatUtc = format as (
+  sql: string,
+  values: unknown,
+  stringifyObjects: boolean,
+  timezone: string,
+) => string;
 const db = drizzle.mock({ schema, mode: "default" });
 const inserts = seeds
   .filter((s) => s.rows.length > 0)
   .map(({ name, table, rows }) => {
     // One row per line: format each row on its own, then join under a shared header.
     const lines = rows.map((row) => {
-      const q = db.insert(table).values([row] as never).toSQL();
+      const q = db
+        .insert(table)
+        .values([row] as never)
+        .toSQL();
       return formatUtc(q.sql, q.params, false, "Z");
     });
-    const head = lines[0]!.slice(0, lines[0]!.indexOf(" values ") + " values".length);
-    const values = lines.map((l) => "  " + l.slice(l.indexOf(" values ") + " values ".length));
+    const head = lines[0]!.slice(
+      0,
+      lines[0]!.indexOf(" values ") + " values".length,
+    );
+    const values = lines.map(
+      (l) => "  " + l.slice(l.indexOf(" values ") + " values ".length),
+    );
     return `-- ${name} (${rows.length} rows)\n${head}\n${values.join(",\n")};`;
   });
 writeFileSync(

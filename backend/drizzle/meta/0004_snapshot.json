@@ -1,0 +1,1209 @@
+{
+  "version": "5",
+  "dialect": "mysql",
+  "id": "670ba2a3-8802-4124-86b9-02becf204fbe",
+  "prevId": "28dd02cd-d9b2-4bcf-8d41-0b33cc13f312",
+  "tables": {
+    "competitor": {
+      "name": "competitor",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "school_id": {
+          "name": "school_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "program": {
+          "name": "program",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "year_of_study": {
+          "name": "year_of_study",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "competitor_account_id_user_account_account_id_fk": {
+          "name": "competitor_account_id_user_account_account_id_fk",
+          "tableFrom": "competitor",
+          "tableTo": "user_account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "competitor_school_id_school_school_id_fk": {
+          "name": "competitor_school_id_school_school_id_fk",
+          "tableFrom": "competitor",
+          "tableTo": "school",
+          "columnsFrom": [
+            "school_id"
+          ],
+          "columnsTo": [
+            "school_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "competitor_team_id_team_team_id_fk": {
+          "name": "competitor_team_id_team_team_id_fk",
+          "tableFrom": "competitor",
+          "tableTo": "team",
+          "columnsFrom": [
+            "team_id"
+          ],
+          "columnsTo": [
+            "team_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "competitor_account_id": {
+          "name": "competitor_account_id",
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "year_of_study_range": {
+          "name": "year_of_study_range",
+          "value": "`competitor`.`year_of_study` BETWEEN 1 AND 6"
+        }
+      }
+    },
+    "department": {
+      "name": "department",
+      "columns": {
+        "department_id": {
+          "name": "department_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "department_name": {
+          "name": "department_name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "department_department_id": {
+          "name": "department_department_id",
+          "columns": [
+            "department_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "department_department_name_unique": {
+          "name": "department_department_name_unique",
+          "columns": [
+            "department_name"
+          ]
+        }
+      },
+      "checkConstraint": {}
+    },
+    "judge": {
+      "name": "judge",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sponsor_id": {
+          "name": "sponsor_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "job_title": {
+          "name": "job_title",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "judge_account_id_user_account_account_id_fk": {
+          "name": "judge_account_id_user_account_account_id_fk",
+          "tableFrom": "judge",
+          "tableTo": "user_account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "judge_sponsor_id_sponsor_account_id_fk": {
+          "name": "judge_sponsor_id_sponsor_account_id_fk",
+          "tableFrom": "judge",
+          "tableTo": "sponsor",
+          "columnsFrom": [
+            "sponsor_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "judge_account_id": {
+          "name": "judge_account_id",
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "judge_assignment": {
+      "name": "judge_assignment",
+      "columns": {
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "judge_id": {
+          "name": "judge_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "presentation_id": {
+          "name": "presentation_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "score": {
+          "name": "score",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "judge_assignment_judge_id_judge_account_id_fk": {
+          "name": "judge_assignment_judge_id_judge_account_id_fk",
+          "tableFrom": "judge_assignment",
+          "tableTo": "judge",
+          "columnsFrom": [
+            "judge_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "judge_assignment_presentation_id_presentation_presentation_id_fk": {
+          "name": "judge_assignment_presentation_id_presentation_presentation_id_fk",
+          "tableFrom": "judge_assignment",
+          "tableTo": "presentation",
+          "columnsFrom": [
+            "presentation_id"
+          ],
+          "columnsTo": [
+            "presentation_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "judge_assignment_assignment_id": {
+          "name": "judge_assignment_assignment_id",
+          "columns": [
+            "assignment_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "judge_once_per_presentation": {
+          "name": "judge_once_per_presentation",
+          "columns": [
+            "judge_id",
+            "presentation_id"
+          ]
+        }
+      },
+      "checkConstraint": {
+        "score_range": {
+          "name": "score_range",
+          "value": "`judge_assignment`.`score` between 0 and 100"
+        },
+        "submission_complete": {
+          "name": "submission_complete",
+          "value": "(`judge_assignment`.`score` IS NULL AND `judge_assignment`.`submitted_at` IS NULL AND `judge_assignment`.`comment` IS NULL) OR (`judge_assignment`.`score` IS NOT NULL AND `judge_assignment`.`submitted_at` IS NOT NULL)"
+        }
+      }
+    },
+    "organizer": {
+      "name": "organizer",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "department_id": {
+          "name": "department_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "organizer_account_id_user_account_account_id_fk": {
+          "name": "organizer_account_id_user_account_account_id_fk",
+          "tableFrom": "organizer",
+          "tableTo": "user_account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "organizer_department_id_department_department_id_fk": {
+          "name": "organizer_department_id_department_department_id_fk",
+          "tableFrom": "organizer",
+          "tableTo": "department",
+          "columnsFrom": [
+            "department_id"
+          ],
+          "columnsTo": [
+            "department_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "organizer_account_id": {
+          "name": "organizer_account_id",
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "penalty": {
+      "name": "penalty",
+      "columns": {
+        "penalty_id": {
+          "name": "penalty_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "presentation_id": {
+          "name": "presentation_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "points_deducted": {
+          "name": "points_deducted",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "penalty_presentation_id_presentation_presentation_id_fk": {
+          "name": "penalty_presentation_id_presentation_presentation_id_fk",
+          "tableFrom": "penalty",
+          "tableTo": "presentation",
+          "columnsFrom": [
+            "presentation_id"
+          ],
+          "columnsTo": [
+            "presentation_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "penalty_penalty_id": {
+          "name": "penalty_penalty_id",
+          "columns": [
+            "penalty_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "penalty_positive": {
+          "name": "penalty_positive",
+          "value": "`penalty`.`points_deducted` > 0"
+        }
+      }
+    },
+    "presentation": {
+      "name": "presentation",
+      "columns": {
+        "presentation_id": {
+          "name": "presentation_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "round_id": {
+          "name": "round_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "presentation_team_id_team_team_id_fk": {
+          "name": "presentation_team_id_team_team_id_fk",
+          "tableFrom": "presentation",
+          "tableTo": "team",
+          "columnsFrom": [
+            "team_id"
+          ],
+          "columnsTo": [
+            "team_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "presentation_round_id_round_round_id_fk": {
+          "name": "presentation_round_id_round_round_id_fk",
+          "tableFrom": "presentation",
+          "tableTo": "round",
+          "columnsFrom": [
+            "round_id"
+          ],
+          "columnsTo": [
+            "round_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "presentation_room_id_room_room_id_fk": {
+          "name": "presentation_room_id_room_room_id_fk",
+          "tableFrom": "presentation",
+          "tableTo": "room",
+          "columnsFrom": [
+            "room_id"
+          ],
+          "columnsTo": [
+            "room_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "presentation_presentation_id": {
+          "name": "presentation_presentation_id",
+          "columns": [
+            "presentation_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "team_once_per_round": {
+          "name": "team_once_per_round",
+          "columns": [
+            "team_id",
+            "round_id"
+          ]
+        }
+      },
+      "checkConstraint": {}
+    },
+    "prize": {
+      "name": "prize",
+      "columns": {
+        "prize_id": {
+          "name": "prize_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "sponsor_id": {
+          "name": "sponsor_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "winning_team_id": {
+          "name": "winning_team_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "prize_name": {
+          "name": "prize_name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "placement": {
+          "name": "placement",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cash_value": {
+          "name": "cash_value",
+          "type": "decimal(10,2)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "prize_sponsor_id_sponsor_account_id_fk": {
+          "name": "prize_sponsor_id_sponsor_account_id_fk",
+          "tableFrom": "prize",
+          "tableTo": "sponsor",
+          "columnsFrom": [
+            "sponsor_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prize_winning_team_id_team_team_id_fk": {
+          "name": "prize_winning_team_id_team_team_id_fk",
+          "tableFrom": "prize",
+          "tableTo": "team",
+          "columnsFrom": [
+            "winning_team_id"
+          ],
+          "columnsTo": [
+            "team_id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "prize_prize_id": {
+          "name": "prize_prize_id",
+          "columns": [
+            "prize_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "prize_placement_once": {
+          "name": "prize_placement_once",
+          "columns": [
+            "placement"
+          ]
+        }
+      },
+      "checkConstraint": {
+        "prize_placement_podium": {
+          "name": "prize_placement_podium",
+          "value": "`prize`.`placement` IN (1, 2, 3)"
+        },
+        "prize_cash_nonnegative": {
+          "name": "prize_cash_nonnegative",
+          "value": "`prize`.`cash_value` >= 0"
+        }
+      }
+    },
+    "room": {
+      "name": "room",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "building": {
+          "name": "building",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "room_number": {
+          "name": "room_number",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "room_room_id": {
+          "name": "room_room_id",
+          "columns": [
+            "room_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "room_building_number": {
+          "name": "room_building_number",
+          "columns": [
+            "building",
+            "room_number"
+          ]
+        }
+      },
+      "checkConstraint": {
+        "room_capacity_positive": {
+          "name": "room_capacity_positive",
+          "value": "`room`.`capacity` > 0"
+        }
+      }
+    },
+    "round": {
+      "name": "round",
+      "columns": {
+        "round_id": {
+          "name": "round_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "round_name": {
+          "name": "round_name",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "round_number": {
+          "name": "round_number",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "start_time": {
+          "name": "start_time",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end_time": {
+          "name": "end_time",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "round_round_id": {
+          "name": "round_round_id",
+          "columns": [
+            "round_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "round_round_number_unique": {
+          "name": "round_round_number_unique",
+          "columns": [
+            "round_number"
+          ]
+        }
+      },
+      "checkConstraint": {
+        "round_time_order": {
+          "name": "round_time_order",
+          "value": "`round`.`end_time` > `round`.`start_time`"
+        },
+        "round_number_positive": {
+          "name": "round_number_positive",
+          "value": "`round`.`round_number` >= 1"
+        }
+      }
+    },
+    "school": {
+      "name": "school",
+      "columns": {
+        "school_id": {
+          "name": "school_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "city": {
+          "name": "city",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "school_school_id": {
+          "name": "school_school_id",
+          "columns": [
+            "school_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "shift": {
+      "name": "shift",
+      "columns": {
+        "shift_id": {
+          "name": "shift_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "organizer_id": {
+          "name": "organizer_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "shift_role": {
+          "name": "shift_role",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "start_time": {
+          "name": "start_time",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end_time": {
+          "name": "end_time",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "shift_organizer_id_organizer_account_id_fk": {
+          "name": "shift_organizer_id_organizer_account_id_fk",
+          "tableFrom": "shift",
+          "tableTo": "organizer",
+          "columnsFrom": [
+            "organizer_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "shift_room_id_room_room_id_fk": {
+          "name": "shift_room_id_room_room_id_fk",
+          "tableFrom": "shift",
+          "tableTo": "room",
+          "columnsFrom": [
+            "room_id"
+          ],
+          "columnsTo": [
+            "room_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "shift_shift_id": {
+          "name": "shift_shift_id",
+          "columns": [
+            "shift_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "shift_time_order": {
+          "name": "shift_time_order",
+          "value": "`shift`.`end_time` > `shift`.`start_time`"
+        }
+      }
+    },
+    "sponsor": {
+      "name": "sponsor",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tier_id": {
+          "name": "tier_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_name": {
+          "name": "company_name",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount": {
+          "name": "amount",
+          "type": "decimal(10,2)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "signed_date": {
+          "name": "signed_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sponsor_account_id_user_account_account_id_fk": {
+          "name": "sponsor_account_id_user_account_account_id_fk",
+          "tableFrom": "sponsor",
+          "tableTo": "user_account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sponsor_tier_id_sponsor_tier_tier_id_fk": {
+          "name": "sponsor_tier_id_sponsor_tier_tier_id_fk",
+          "tableFrom": "sponsor",
+          "tableTo": "sponsor_tier",
+          "columnsFrom": [
+            "tier_id"
+          ],
+          "columnsTo": [
+            "tier_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "sponsor_account_id": {
+          "name": "sponsor_account_id",
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "sponsor_amount_positive": {
+          "name": "sponsor_amount_positive",
+          "value": "`sponsor`.`amount` > 0"
+        }
+      }
+    },
+    "sponsor_tier": {
+      "name": "sponsor_tier",
+      "columns": {
+        "tier_id": {
+          "name": "tier_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "tier_name": {
+          "name": "tier_name",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "min_amount": {
+          "name": "min_amount",
+          "type": "decimal(10,2)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "booth_included": {
+          "name": "booth_included",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "judge_seats": {
+          "name": "judge_seats",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "sponsor_tier_tier_id": {
+          "name": "sponsor_tier_tier_id",
+          "columns": [
+            "tier_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "sponsor_tier_tier_name_unique": {
+          "name": "sponsor_tier_tier_name_unique",
+          "columns": [
+            "tier_name"
+          ]
+        }
+      },
+      "checkConstraint": {
+        "tier_min_nonnegative": {
+          "name": "tier_min_nonnegative",
+          "value": "`sponsor_tier`.`min_amount` >= 0"
+        },
+        "tier_seats_nonnegative": {
+          "name": "tier_seats_nonnegative",
+          "value": "`sponsor_tier`.`judge_seats` >= 0"
+        }
+      }
+    },
+    "team": {
+      "name": "team",
+      "columns": {
+        "team_id": {
+          "name": "team_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "team_name": {
+          "name": "team_name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "team_team_id": {
+          "name": "team_team_id",
+          "columns": [
+            "team_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "team_team_name_unique": {
+          "name": "team_team_name_unique",
+          "columns": [
+            "team_name"
+          ]
+        }
+      },
+      "checkConstraint": {}
+    },
+    "user_account": {
+      "name": "user_account",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "username": {
+          "name": "username",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "first_name": {
+          "name": "first_name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_name": {
+          "name": "last_name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        },
+        "last_login": {
+          "name": "last_login",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "account_type": {
+          "name": "account_type",
+          "type": "enum('competitor','judge','organizer','sponsor')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "user_account_account_id": {
+          "name": "user_account_account_id",
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "user_account_username_unique": {
+          "name": "user_account_username_unique",
+          "columns": [
+            "username"
+          ]
+        },
+        "user_account_email_unique": {
+          "name": "user_account_email_unique",
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "checkConstraint": {
+        "email_format": {
+          "name": "email_format",
+          "value": "`user_account`.`email` LIKE '%_@_%._%'"
+        },
+        "login_after_creation": {
+          "name": "login_after_creation",
+          "value": "`user_account`.`last_login` IS NULL OR `user_account`.`last_login` >= `user_account`.`created_at`"
+        }
+      }
+    }
+  },
+  "views": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "tables": {},
+    "indexes": {}
+  }
+}

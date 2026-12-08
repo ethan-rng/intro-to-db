@@ -5,6 +5,7 @@ import {
   date,
   decimal,
   int,
+  mysqlEnum,
   mysqlTable,
   text,
   timestamp,
@@ -16,18 +17,34 @@ import {
 // Website accounts (supertype) and role subtypes
 // ---------------------------------------------------------------------------
 
+export const ACCOUNT_TYPES = ["competitor", "judge", "organizer", "sponsor"] as const;
+
 // Every person who logs into the competition website has one row here.
-export const userAccount = mysqlTable("user_account", {
-  accountId: int("account_id").autoincrement().primaryKey(),
-  username: varchar("username", { length: 50 }).notNull().unique(),
-  email: varchar("email", { length: 255 }).notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  firstName: varchar("first_name", { length: 100 }).notNull(),
-  lastName: varchar("last_name", { length: 100 }).notNull(),
-  phone: varchar("phone", { length: 20 }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  lastLogin: timestamp("last_login"),
-});
+// account_type says which single role the account has; the matching row lives in that
+// subtype table. Triggers in drizzle/0004 stop a role row on an account of another type,
+// so an account can never hold two roles.
+export const userAccount = mysqlTable(
+  "user_account",
+  {
+    accountId: int("account_id").autoincrement().primaryKey(),
+    username: varchar("username", { length: 50 }).notNull().unique(),
+    email: varchar("email", { length: 255 }).notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    firstName: varchar("first_name", { length: 100 }).notNull(),
+    lastName: varchar("last_name", { length: 100 }).notNull(),
+    phone: varchar("phone", { length: 20 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    lastLogin: timestamp("last_login"),
+    accountType: mysqlEnum("account_type", ACCOUNT_TYPES).notNull(),
+  },
+  (t) => [
+    check("email_format", sql`${t.email} LIKE '%_@_%._%'`),
+    check(
+      "login_after_creation",
+      sql`${t.lastLogin} IS NULL OR ${t.lastLogin} >= ${t.createdAt}`,
+    ),
+  ],
+);
 
 export const school = mysqlTable("school", {
   schoolId: int("school_id").autoincrement().primaryKey(),
@@ -35,28 +52,35 @@ export const school = mysqlTable("school", {
   city: varchar("city", { length: 100 }),
 });
 
+// A team keeps at least one competitor: enforced by the team_keeps_competitor triggers (drizzle/0003).
 export const team = mysqlTable("team", {
   teamId: int("team_id").autoincrement().primaryKey(),
   teamName: varchar("team_name", { length: 100 }).notNull().unique(),
 });
 
-export const competitor = mysqlTable("competitor", {
-  accountId: int("account_id")
-    .primaryKey()
-    .references(() => userAccount.accountId, { onDelete: "cascade" }),
-  schoolId: int("school_id")
-    .notNull()
-    .references(() => school.schoolId),
-  teamId: int("team_id")
-    .notNull()
-    .references(() => team.teamId),
-  program: varchar("program", { length: 100 }),
-  yearOfStudy: int("year_of_study"),
-});
+export const competitor = mysqlTable(
+  "competitor",
+  {
+    accountId: int("account_id")
+      .primaryKey()
+      .references(() => userAccount.accountId, { onDelete: "cascade" }),
+    schoolId: int("school_id")
+      .notNull()
+      .references(() => school.schoolId),
+    teamId: int("team_id")
+      .notNull()
+      .references(() => team.teamId),
+    program: varchar("program", { length: 100 }),
+    yearOfStudy: int("year_of_study"),
+  },
+  (t) => [check("year_of_study_range", sql`${t.yearOfStudy} BETWEEN 1 AND 6`)],
+);
 
 export const department = mysqlTable("department", {
   departmentId: int("department_id").autoincrement().primaryKey(),
-  departmentName: varchar("department_name", { length: 100 }).notNull().unique(),
+  departmentName: varchar("department_name", { length: 100 })
+    .notNull()
+    .unique(),
   description: text("description"),
 });
 
@@ -74,27 +98,39 @@ export const organizer = mysqlTable("organizer", {
 // Sponsors and prizes
 // ---------------------------------------------------------------------------
 
-export const sponsorTier = mysqlTable("sponsor_tier", {
-  tierId: int("tier_id").autoincrement().primaryKey(),
-  tierName: varchar("tier_name", { length: 50 }).notNull().unique(),
-  minAmount: decimal("min_amount", { precision: 10, scale: 2 }).notNull(),
-  boothIncluded: boolean("booth_included").notNull().default(false),
-  judgeSeats: int("judge_seats").notNull().default(0),
-});
+export const sponsorTier = mysqlTable(
+  "sponsor_tier",
+  {
+    tierId: int("tier_id").autoincrement().primaryKey(),
+    tierName: varchar("tier_name", { length: 50 }).notNull().unique(),
+    minAmount: decimal("min_amount", { precision: 10, scale: 2 }).notNull(),
+    boothIncluded: boolean("booth_included").notNull().default(false),
+    judgeSeats: int("judge_seats").notNull().default(0),
+  },
+  (t) => [
+    check("tier_min_nonnegative", sql`${t.minAmount} >= 0`),
+    check("tier_seats_nonnegative", sql`${t.judgeSeats} >= 0`),
+  ],
+);
 
 // A sponsor is a user account (role subtype): the company's contact person logs in,
 // and user_account holds their name, email and phone.
-export const sponsor = mysqlTable("sponsor", {
-  accountId: int("account_id")
-    .primaryKey()
-    .references(() => userAccount.accountId, { onDelete: "cascade" }),
-  tierId: int("tier_id")
-    .notNull()
-    .references(() => sponsorTier.tierId),
-  companyName: varchar("company_name", { length: 200 }).notNull(),
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  signedDate: date("signed_date", { mode: "string" }),
-});
+// amount must meet the tier minimum: enforced by the sponsor_amount_meets_tier triggers (drizzle/0003).
+export const sponsor = mysqlTable(
+  "sponsor",
+  {
+    accountId: int("account_id")
+      .primaryKey()
+      .references(() => userAccount.accountId, { onDelete: "cascade" }),
+    tierId: int("tier_id")
+      .notNull()
+      .references(() => sponsorTier.tierId),
+    companyName: varchar("company_name", { length: 200 }).notNull(),
+    amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+    signedDate: date("signed_date", { mode: "string" }),
+  },
+  (t) => [check("sponsor_amount_positive", sql`${t.amount} > 0`)],
+);
 
 // A judge is a user account who may work for a sponsor, or be independent (sponsor_id is null).
 export const judge = mysqlTable("judge", {
@@ -107,30 +143,47 @@ export const judge = mysqlTable("judge", {
   jobTitle: varchar("job_title", { length: 100 }),
 });
 
-// winning_team_id stays null until the prize is awarded.
-export const prize = mysqlTable("prize", {
-  prizeId: int("prize_id").autoincrement().primaryKey(),
-  sponsorId: int("sponsor_id")
-    .notNull()
-    .references(() => sponsor.accountId),
-  winningTeamId: int("winning_team_id").references(() => team.teamId, {
-    onDelete: "set null",
-  }),
-  prizeName: varchar("prize_name", { length: 100 }).notNull(),
-  placement: int("placement"),
-  cashValue: decimal("cash_value", { precision: 10, scale: 2 }),
-});
+// winning_team_id stays null until the prize is awarded. Only the first-, second- and
+// third-place prizes carry a placement, one prize each; the rest have none.
+// A placed prize can only go to a finalist: enforced by the prize_placed_to_finalist triggers (drizzle/0003).
+export const prize = mysqlTable(
+  "prize",
+  {
+    prizeId: int("prize_id").autoincrement().primaryKey(),
+    sponsorId: int("sponsor_id")
+      .notNull()
+      .references(() => sponsor.accountId),
+    winningTeamId: int("winning_team_id").references(() => team.teamId, {
+      onDelete: "set null",
+    }),
+    prizeName: varchar("prize_name", { length: 100 }).notNull(),
+    placement: int("placement"),
+    cashValue: decimal("cash_value", { precision: 10, scale: 2 }),
+  },
+  (t) => [
+    unique("prize_placement_once").on(t.placement),
+    check("prize_placement_podium", sql`${t.placement} IN (1, 2, 3)`),
+    check("prize_cash_nonnegative", sql`${t.cashValue} >= 0`),
+  ],
+);
 
 // ---------------------------------------------------------------------------
 // Event logistics
 // ---------------------------------------------------------------------------
 
-export const room = mysqlTable("room", {
-  roomId: int("room_id").autoincrement().primaryKey(),
-  building: varchar("building", { length: 100 }).notNull(),
-  roomNumber: varchar("room_number", { length: 20 }).notNull(),
-  capacity: int("capacity"),
-});
+export const room = mysqlTable(
+  "room",
+  {
+    roomId: int("room_id").autoincrement().primaryKey(),
+    building: varchar("building", { length: 100 }).notNull(),
+    roomNumber: varchar("room_number", { length: 20 }).notNull(),
+    capacity: int("capacity"),
+  },
+  (t) => [
+    unique("room_building_number").on(t.building, t.roomNumber),
+    check("room_capacity_positive", sql`${t.capacity} > 0`),
+  ],
+);
 
 export const round = mysqlTable(
   "round",
@@ -141,7 +194,10 @@ export const round = mysqlTable(
     startTime: timestamp("start_time").notNull(),
     endTime: timestamp("end_time").notNull(),
   },
-  (t) => [check("round_time_order", sql`${t.endTime} > ${t.startTime}`)],
+  (t) => [
+    check("round_time_order", sql`${t.endTime} > ${t.startTime}`),
+    check("round_number_positive", sql`${t.roundNumber} >= 1`),
+  ],
 );
 
 export const shift = mysqlTable(
@@ -166,6 +222,7 @@ export const shift = mysqlTable(
 // ---------------------------------------------------------------------------
 
 // Junction of team, round and room. A team presents at most once per round.
+// A round keeps at least one presentation: enforced by the round_keeps_presentation triggers (drizzle/0003).
 export const presentation = mysqlTable(
   "presentation",
   {
@@ -196,7 +253,7 @@ export const penalty = mysqlTable(
   (t) => [check("penalty_positive", sql`${t.pointsDeducted} > 0`)],
 );
 
-// score and submitted_at stay null until the judge submits.
+// score, comment and submitted_at stay null until the judge submits; a submitted score has a time.
 export const judgeAssignment = mysqlTable(
   "judge_assignment",
   {
@@ -214,6 +271,10 @@ export const judgeAssignment = mysqlTable(
   (t) => [
     unique("judge_once_per_presentation").on(t.judgeId, t.presentationId),
     check("score_range", sql`${t.score} between 0 and 100`),
+    check(
+      "submission_complete",
+      sql`(${t.score} IS NULL AND ${t.submittedAt} IS NULL AND ${t.comment} IS NULL) OR (${t.score} IS NOT NULL AND ${t.submittedAt} IS NOT NULL)`,
+    ),
   ],
 );
 
@@ -323,16 +384,25 @@ export const shiftRelations = relations(shift, ({ one }) => ({
   room: one(room, { fields: [shift.roomId], references: [room.roomId] }),
 }));
 
-export const presentationRelations = relations(presentation, ({ one, many }) => ({
-  team: one(team, { fields: [presentation.teamId], references: [team.teamId] }),
-  round: one(round, {
-    fields: [presentation.roundId],
-    references: [round.roundId],
+export const presentationRelations = relations(
+  presentation,
+  ({ one, many }) => ({
+    team: one(team, {
+      fields: [presentation.teamId],
+      references: [team.teamId],
+    }),
+    round: one(round, {
+      fields: [presentation.roundId],
+      references: [round.roundId],
+    }),
+    room: one(room, {
+      fields: [presentation.roomId],
+      references: [room.roomId],
+    }),
+    penalties: many(penalty),
+    judgeAssignments: many(judgeAssignment),
   }),
-  room: one(room, { fields: [presentation.roomId], references: [room.roomId] }),
-  penalties: many(penalty),
-  judgeAssignments: many(judgeAssignment),
-}));
+);
 
 export const penaltyRelations = relations(penalty, ({ one }) => ({
   presentation: one(presentation, {
@@ -341,13 +411,16 @@ export const penaltyRelations = relations(penalty, ({ one }) => ({
   }),
 }));
 
-export const judgeAssignmentRelations = relations(judgeAssignment, ({ one }) => ({
-  judge: one(judge, {
-    fields: [judgeAssignment.judgeId],
-    references: [judge.accountId],
+export const judgeAssignmentRelations = relations(
+  judgeAssignment,
+  ({ one }) => ({
+    judge: one(judge, {
+      fields: [judgeAssignment.judgeId],
+      references: [judge.accountId],
+    }),
+    presentation: one(presentation, {
+      fields: [judgeAssignment.presentationId],
+      references: [presentation.presentationId],
+    }),
   }),
-  presentation: one(presentation, {
-    fields: [judgeAssignment.presentationId],
-    references: [presentation.presentationId],
-  }),
-}));
+);

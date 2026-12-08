@@ -17,9 +17,10 @@ async function main() {
   // One connection for the whole run so FOREIGN_KEY_CHECKS applies to every statement.
   await db.transaction(async (tx) => {
     await tx.execute(sql`SET FOREIGN_KEY_CHECKS = 0`);
+    // TRUNCATE (not DELETE) so the "keep at least one" triggers in drizzle/0003 don't fire;
+    // it also resets AUTO_INCREMENT.
     for (const { name } of [...seeds].reverse()) {
-      await tx.execute(sql`DELETE FROM ${sql.identifier(name)}`);
-      await tx.execute(sql`ALTER TABLE ${sql.identifier(name)} AUTO_INCREMENT = 1`);
+      await tx.execute(sql`TRUNCATE TABLE ${sql.identifier(name)}`);
     }
     await tx.execute(sql`SET FOREIGN_KEY_CHECKS = 1`);
 

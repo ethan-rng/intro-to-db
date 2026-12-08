@@ -43,29 +43,49 @@ const like = (s: string | null) => (s ? `%${s}%` : null);
 /** Penalty points per presentation (pre-aggregated so joins don't fan out). */
 const PENALTY_SUMS = `(SELECT presentation_id, SUM(points_deducted) AS points FROM penalty GROUP BY presentation_id)`;
 
-/** One row per presentation with its scores and penalties. */
+/**
+ * Harshness rating per judge (the case's Exhibit 4): the average, over the judge's scored
+ * assignments, of their score minus their co-panelists' average on the same presentation
+ * (the judge's own score is left out). A judge 8 points below their panels rates -8.
+ * Panels with only one score give no comparison and are skipped.
+ */
+const JUDGE_HARSHNESS = `(
+  SELECT ja.judge_id,
+         AVG(ja.score - (pt.total - ja.score) / (pt.n - 1)) AS harshness,
+         COUNT(*)                                           AS compared
+  FROM judge_assignment ja
+  JOIN (SELECT presentation_id, SUM(score) AS total, COUNT(score) AS n
+        FROM judge_assignment GROUP BY presentation_id) pt
+    ON pt.presentation_id = ja.presentation_id
+  WHERE ja.score IS NOT NULL AND pt.n > 1
+  GROUP BY ja.judge_id)`;
+
+/**
+ * One row per presentation with its scores and penalties.
+ * avg_score is the raw judges' average (kept for redundancy, as the committee asked);
+ * adj_score removes each judge's harshness (adjusted = raw - harshness);
+ * net_score = adj_score - penalty points, and is what ranks teams and decides advancement.
+ */
 const PRESENTATION_ROWS = `
   SELECT p.presentation_id, t.team_id, t.team_name,
          r.round_id, r.round_name, r.round_number,
          rm.room_id, CONCAT(rm.building, ' ', rm.room_number) AS room,
-         COUNT(ja.assignment_id)                            AS judges,
-         COUNT(ja.score)                                    AS scored,
-         ROUND(AVG(ja.score), 1)                            AS avg_score,
-         COALESCE(pen.points, 0)                            AS penalty_pts,
-         ROUND(AVG(ja.score) - COALESCE(pen.points, 0), 1)  AS net_score
+         COUNT(ja.assignment_id)                                       AS judges,
+         COUNT(ja.score)                                               AS scored,
+         ROUND(AVG(ja.score), 1)                                       AS avg_score,
+         ROUND(AVG(ja.score - COALESCE(h.harshness, 0)), 1)            AS adj_score,
+         COALESCE(pen.points, 0)                                       AS penalty_pts,
+         ROUND(AVG(ja.score - COALESCE(h.harshness, 0)) - COALESCE(pen.points, 0), 1) AS net_score
   FROM presentation p
   JOIN team t                    ON t.team_id = p.team_id
   JOIN round r                   ON r.round_id = p.round_id
   JOIN room rm                   ON rm.room_id = p.room_id
   LEFT JOIN judge_assignment ja  ON ja.presentation_id = p.presentation_id
+  LEFT JOIN ${JUDGE_HARSHNESS} h ON h.judge_id = ja.judge_id
   LEFT JOIN ${PENALTY_SUMS} pen  ON pen.presentation_id = p.presentation_id`;
 const PRESENTATION_GROUP = `
   GROUP BY p.presentation_id, t.team_id, t.team_name, r.round_id, r.round_name, r.round_number,
            rm.room_id, rm.building, rm.room_number, pen.points`;
-
-const PANEL_AVG = `WITH pres_avg AS (
-  SELECT presentation_id, AVG(score) AS avg_score
-  FROM judge_assignment WHERE score IS NOT NULL GROUP BY presentation_id)`;
 
 // Routes --------------------------------------------------------------------
 
@@ -252,20 +272,19 @@ route("GET", "/api/teams/:id", async ({ params }) => {
 route("GET", "/api/judges", async ({ query }) => {
   const search = like(query.get("q"));
   return q(
-    `${PANEL_AVG}
-     SELECT j.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.email, j.job_title,
+    `SELECT j.account_id, CONCAT(u.first_name, ' ', u.last_name) AS name, u.email, j.job_title,
             COALESCE(s.company_name, 'Independent') AS affiliation, st.tier_name,
             COUNT(ja.assignment_id)               AS assigned,
             COUNT(ja.score)                       AS scored,
             COUNT(ja.assignment_id) - COUNT(ja.score) AS pending,
             ROUND(AVG(ja.score), 1)               AS avg_given,
-            ROUND(AVG(ja.score - pa.avg_score), 1) AS vs_panel
+            ROUND(MAX(h.harshness), 1)            AS vs_panel
      FROM judge j
      JOIN user_account u         ON u.account_id = j.account_id
      LEFT JOIN sponsor s         ON s.account_id = j.sponsor_id
      LEFT JOIN sponsor_tier st   ON st.tier_id = s.tier_id
      LEFT JOIN judge_assignment ja ON ja.judge_id = j.account_id
-     LEFT JOIN pres_avg pa       ON pa.presentation_id = ja.presentation_id
+     LEFT JOIN ${JUDGE_HARSHNESS} h ON h.judge_id = j.account_id
      WHERE (? IS NULL OR CONCAT(u.first_name, ' ', u.last_name) LIKE ? OR s.company_name LIKE ?)
      GROUP BY j.account_id, u.first_name, u.last_name, u.email, j.job_title, s.company_name, st.tier_name
      ORDER BY pending DESC, assigned DESC

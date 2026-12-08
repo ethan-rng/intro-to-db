@@ -33,11 +33,20 @@ export const seeds: SeedEntry[] = [
   { name: "sponsor_tier", table: s.sponsorTier, rows: [...sponsorTierSeed, ...gen.genSponsorTier] },
   { name: "sponsor", table: s.sponsor, rows: [...sponsorSeed, ...gen.genSponsor] },
   { name: "judge", table: s.judge, rows: [...judgeSeed, ...gen.genJudge] },
-  { name: "prize", table: s.prize, rows: [...prizeSeed, ...gen.genPrize] },
   { name: "room", table: s.room, rows: [...roomSeed, ...gen.genRoom] },
   { name: "round", table: s.round, rows: roundSeed },
   { name: "shift", table: s.shift, rows: [...shiftSeed, ...gen.genShift] },
   { name: "presentation", table: s.presentation, rows: [...presentationSeed, ...gen.genPresentation] },
   { name: "penalty", table: s.penalty, rows: [...penaltySeed, ...gen.genPenalty] },
   { name: "judge_assignment", table: s.judgeAssignment, rows: [...judgeAssignmentSeed, ...gen.genJudgeAssignment] },
+  // After presentations: a placed prize must go to a finalist (trigger in drizzle/0003).
+  // The hand-written podium prizes go to the top three teams of the final, by adjusted net score.
+  {
+    name: "prize",
+    table: s.prize,
+    rows: [
+      ...prizeSeed.map((p) => (p.placement ? { ...p, winningTeamId: gen.podium[p.placement - 1] ?? null } : p)),
+      ...gen.genPrize,
+    ],
+  },
 ];

@@ -233,7 +233,7 @@ let accountId = nextId(userAccountSeed, "accountId");
 
 export const genUserAccount: (typeof s.userAccount.$inferInsert)[] = [];
 /** Creates a user account and returns its id. Sponsor contacts pass their company's email domain. */
-function newAccount(domain = "example.com"): number {
+function newAccount(accountType: (typeof s.ACCOUNT_TYPES)[number], domain = "example.com"): number {
   const firstName = pick(FIRST);
   const lastName = pick(LAST);
   const base = `${firstName[0]}${lastName}`.toLowerCase().replace(/[^a-z]/g, "");
@@ -246,6 +246,7 @@ function newAccount(domain = "example.com"): number {
   const createdAt = utc("2026-01-05", int(0, 60 * 24 * 60));
   genUserAccount.push({
     accountId,
+    accountType,
     username,
     email,
     passwordHash: HASH,
@@ -283,7 +284,7 @@ for (const t of genTeam) {
   const schoolId = pick(schoolIds);
   for (let k = int(3, 4); k > 0; k--) {
     genCompetitor.push({
-      accountId: newAccount(),
+      accountId: newAccount("competitor"),
       schoolId: chance(0.85) ? schoolId : pick(schoolIds),
       teamId: t.teamId!,
       program: pick(PROGRAMS),
@@ -304,7 +305,7 @@ export const genOrganizer: (typeof s.organizer.$inferInsert)[] = [];
 for (let i = 0; i < COUNTS.organizers; i++) {
   const d = pick(allDepartments);
   genOrganizer.push({
-    accountId: newAccount(),
+    accountId: newAccount("organizer"),
     departmentId: d.departmentId!,
     position: `${d.departmentName} ${pick(POSITIONS)}`,
   });
@@ -331,7 +332,7 @@ for (let i = sponsorSeed.length; i < COUNTS.sponsors; i++) {
   const min = Number(tier.minAmount);
   const slug = companyName.toLowerCase().replace(/[^a-z]+/g, "");
   genSponsor.push({
-    accountId: newAccount(`${slug}.example.com`),
+    accountId: newAccount("sponsor", `${slug}.example.com`),
     tierId: tier.tierId!,
     companyName,
     amount: money(min + int(0, 20) * Math.max(250, Math.round(min / 10))),
@@ -344,7 +345,7 @@ const sponsorIds = [...sponsorSeed, ...genSponsor].map((x) => x.accountId!);
 export const genJudge: (typeof s.judge.$inferInsert)[] = [];
 for (let i = 0; i < COUNTS.judges; i++) {
   genJudge.push({
-    accountId: newAccount(),
+    accountId: newAccount("judge"),
     sponsorId: chance(0.2) ? null : pick(sponsorIds),
     jobTitle: pick(JOB_TITLES),
   });
@@ -425,8 +426,116 @@ for (const p of genPresentation) {
   genPenalty.push({ penaltyId: penaltyId++, presentationId: p.presentationId!, reason, pointsDeducted: points });
 }
 
-// Prizes: most awarded to a finalist, a few still unawarded.
-const finalTeamIds = [...alreadyInFinal, ...finalists] as number[];
+// ---------------------------------------------------------------------------
+// Case alignment. Everything above is left exactly as generated (same random draws),
+// then adjusted so the data matches the figures in the case:
+//   1,047 competitors · 30 independent judges · finals judged by panels of five
+//   (1,386 expected scores, 41 still missing) · the 40 best preliminary results advance
+//   · only first/second/third place carry a placement · prizes worth $148,250 in all.
+// ---------------------------------------------------------------------------
+
+const CASE = { competitors: 1047, independentJudges: 30, prizePool: 148_250 };
+
+// 1,047 competitors: drop the last member of the first few four-member teams (teams keep 3).
+{
+  const members = new Map<number, typeof genCompetitor>();
+  for (const c of genCompetitor) members.set(c.teamId!, [...(members.get(c.teamId!) ?? []), c]);
+  const extra = 8 /* hand-written competitors */ + genCompetitor.length - CASE.competitors;
+  const drop = new Set(
+    [...members.values()].filter((m) => m.length === 4).slice(0, Math.max(0, extra)).map((m) => m[3]!.accountId!),
+  );
+  genCompetitor.splice(0, genCompetitor.length, ...genCompetitor.filter((c) => !drop.has(c.accountId!)));
+  genUserAccount.splice(0, genUserAccount.length, ...genUserAccount.filter((u) => !drop.has(u.accountId!)));
+}
+
+// 30 independent judges: make a few sponsored judges independent.
+{
+  let independent = [...judgeSeed, ...genJudge].filter((j) => j.sponsorId == null).length;
+  for (const j of genJudge) {
+    if (independent >= CASE.independentJudges) break;
+    if (j.sponsorId != null) {
+      j.sponsorId = null;
+      independent++;
+    }
+  }
+}
+
+// Finals are judged by panels of five. The two hand-written finals (presentations 5 and 6)
+// have two judges each, so move three scored preliminary assignments onto each; those six
+// preliminary panels keep three judges ("usually four"), and the totals stay 1,386 / 41.
+{
+  const allAssignments = [...judgeAssignmentSeed, ...genJudgeAssignment];
+  const handFinals = presentationSeed.filter((p) => p.roundId === final!.roundId).map((p) => p.presentationId!);
+  const prelimIds = new Set(genPresentation.filter((p) => p.roundId === prelim!.roundId).map((p) => p.presentationId!));
+  const donors = [...prelimIds]
+    .reverse()
+    .map((id) => genJudgeAssignment.filter((a) => a.presentationId === id))
+    .filter((panel) => panel.length === COUNTS.judgesPerPrelim && panel.every((a) => a.score !== null));
+  const [finalStart] = roundWindow(final);
+  let donor = 0;
+  for (const pid of handFinals) {
+    const panel = allAssignments.filter((a) => a.presentationId === pid);
+    const seated = new Set(panel.map((a) => a.judgeId));
+    const scored = panel.filter((a) => a.score !== null).map((a) => a.score!);
+    const base = Math.round(scored.reduce((x, y) => x + y, 0) / Math.max(1, scored.length));
+    for (let k = 0, offsets = [1, -2, 2]; panel.length + k < COUNTS.judgesPerFinal; donor++) {
+      const a = donors[donor]!.find((x) => !seated.has(x.judgeId))!;
+      seated.add(a.judgeId);
+      a.presentationId = pid;
+      a.score = Math.max(0, Math.min(100, base + offsets[k]!));
+      a.comment = null;
+      a.submittedAt = new Date(finalStart + (40 + 60 * handFinals.indexOf(pid) + k) * 60_000);
+      k++;
+    }
+  }
+}
+
+// The 40 best preliminary results advance. A result is the harshness-adjusted average of
+// the team's judges' scores minus its penalties (the same rule as backend/queries/q1.sql):
+// harshness = a judge's average of (score - co-panelists' average), adjusted = score - harshness.
+const allPresentations = [...presentationSeed, ...genPresentation];
+const results = (() => {
+  const assignments = [...judgeAssignmentSeed, ...genJudgeAssignment].filter((a) => a.score != null);
+  const byPresentation = new Map<number, number[]>();
+  for (const a of assignments) byPresentation.set(a.presentationId!, [...(byPresentation.get(a.presentationId!) ?? []), a.score!]);
+  const gaps = new Map<number, number[]>();
+  for (const a of assignments) {
+    const panel = byPresentation.get(a.presentationId!)!;
+    if (panel.length < 2) continue;
+    const others = (panel.reduce((x, y) => x + y, 0) - a.score!) / (panel.length - 1);
+    gaps.set(a.judgeId!, [...(gaps.get(a.judgeId!) ?? []), a.score! - others]);
+  }
+  const harshness = new Map([...gaps].map(([j, g]) => [j, g.reduce((x, y) => x + y, 0) / g.length]));
+  const penalties = new Map<number, number>();
+  for (const pe of [...penaltySeed, ...genPenalty]) penalties.set(pe.presentationId!, (penalties.get(pe.presentationId!) ?? 0) + pe.pointsDeducted!);
+  const net = new Map<number, number>();
+  for (const p of allPresentations) {
+    const adjusted = assignments.filter((a) => a.presentationId === p.presentationId).map((a) => a.score! - (harshness.get(a.judgeId!) ?? 0));
+    if (adjusted.length) net.set(p.presentationId!, adjusted.reduce((x, y) => x + y, 0) / adjusted.length - (penalties.get(p.presentationId!) ?? 0));
+  }
+  return net;
+})();
+const ranked = (roundId: number) =>
+  allPresentations
+    .filter((p) => p.roundId === roundId && results.has(p.presentationId!))
+    .sort((a, b) => results.get(b.presentationId!)! - results.get(a.presentationId!)! || a.presentationId! - b.presentationId!)
+    .map((p) => p.teamId!);
+
+{
+  const advancing = ranked(prelim!.roundId!).slice(0, COUNTS.finalists);
+  const finalPresentations = allPresentations.filter((p) => p.roundId === final!.roundId);
+  const keep = new Set(finalPresentations.map((p) => p.teamId).filter((t) => advancing.includes(t!)));
+  const incoming = advancing.filter((t) => !keep.has(t));
+  for (const p of finalPresentations) if (!keep.has(p.teamId)) p.teamId = incoming.shift()!;
+}
+
+/** Final round, first to third: they win the placed prizes (prizeSeed rows with a placement). */
+export const podium = ranked(final!.roundId!).slice(0, 3);
+
+// Prizes: only the hand-written podium prizes carry a placement; these are awarded
+// separately (most to a finalist, a few still unawarded). Cash values add up to the
+// case's $148,250 prize pool.
+const finalTeamIds = allPresentations.filter((p) => p.roundId === final!.roundId).map((p) => p.teamId!);
 export const genPrize: (typeof s.prize.$inferInsert)[] = [];
 for (let id = nextId(prizeSeed, "prizeId"); id <= COUNTS.prizes; id++) {
   genPrize.push({
@@ -434,7 +543,19 @@ for (let id = nextId(prizeSeed, "prizeId"); id <= COUNTS.prizes; id++) {
     sponsorId: pick(sponsorIds),
     winningTeamId: chance(0.85) ? pick(finalTeamIds) : null,
     prizeName: pick(PRIZE_NAMES),
-    placement: chance(0.5) ? int(1, 3) : null,
+    placement: null,
     cashValue: money(int(1, 40) * 125),
   });
+}
+{
+  const cents = (v: string | null | undefined) => Math.round(Number(v ?? 0) * 100);
+  let gap = CASE.prizePool * 100 - [...prizeSeed, ...genPrize].reduce((t, p) => t + cents(p.cashValue), 0);
+  for (let i = 0; gap !== 0; i = (i + 1) % genPrize.length) {
+    const step = Math.sign(gap) * Math.min(Math.abs(gap), 25_000); // $250 at a time
+    const next = cents(genPrize[i]!.cashValue) + step;
+    if (next >= 12_500) {
+      genPrize[i]!.cashValue = money(next / 100);
+      gap -= step;
+    }
+  }
 }
