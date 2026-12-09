@@ -39,13 +39,20 @@ export default {
         timezone: "Z",
         decimalNumbers: true,
       });
+      // Hyperdrive pools in transaction mode: a SET lasts only for its own query or
+      // transaction, so a bare SET is gone by the next query and TIMESTAMPs come back in
+      // the server's time zone (4 hours early). Run the SET and the request's queries in
+      // one transaction so they share a connection and the UTC session time zone.
+      await conn.beginTransaction();
       await conn.query("SET time_zone = '+00:00'");
       const result = await handleApi(
         { method: request.method, pathname: url.pathname, query: url.searchParams, body },
         { db: conn, reports },
       );
+      await conn.commit();
       return result ? json(result.status, result.data) : json(404, { error: "Not found" });
     } catch (err) {
+      if (conn) await conn.rollback().catch(() => {});
       console.error(err);
       return json(err instanceof HttpError ? err.status : 500, { error: err instanceof Error ? err.message : String(err) });
     } finally {
